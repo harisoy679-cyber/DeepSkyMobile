@@ -12,12 +12,18 @@ def patch(old, new, label):
         raise SystemExit(f"{label}: expected one match, found {n}; refusing unsafe patch")
     src = src.replace(old, new, 1)
 
-patch("""        window.navigationBarColor = Color.rgb(8, 10, 18)
+patch("""        window.setFlags(
+            WindowManager.LayoutParams.FLAG_FULLSCREEN,
+            WindowManager.LayoutParams.FLAG_FULLSCREEN
+        )
+        window.navigationBarColor = Color.rgb(8, 10, 18)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-""", """        window.navigationBarColor = Color.rgb(5, 8, 18)
+""", """        // Keep Android status and navigation bars visible; never use immersive fullscreen.
+        window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         window.statusBarColor = Color.rgb(5, 8, 18)
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-""", "system bars")
+        window.navigationBarColor = Color.rgb(5, 8, 18)
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+""", "restore system bars")
 patch("""        val root = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
         }
