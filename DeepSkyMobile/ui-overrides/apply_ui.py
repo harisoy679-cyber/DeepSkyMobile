@@ -1,3 +1,4 @@
+# UI overlay is applied after extracting the preserved source archive.
 from pathlib import Path
 
 root = Path("DeepSkyMobile/app/src/main")
