@@ -37,6 +37,13 @@ jobs:
       - name: Apply modern UI overlay
         run: python3 DeepSkyMobile/ui-overrides/apply_ui.py
 
+      - name: Inspect original camera layout (diagnostic)
+        run: |
+          echo '===== MAIN ACTIVITY SOURCE ====='
+          sed -n '1,1200p' DeepSkyMobile/app/src/main/java/com/example/deepskymobile/MainActivity.kt
+          echo '===== LAYOUT RESOURCES ====='
+          find DeepSkyMobile/app/src/main/res -maxdepth 3 -type f | sort
+
 
       - name: Build debug APK
         run: gradle -p DeepSkyMobile assembleDebug --no-daemon
