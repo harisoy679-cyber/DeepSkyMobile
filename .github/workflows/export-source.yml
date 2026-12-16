@@ -1,4 +1,5 @@
 name: Export DeepSkyMobile Source
+# Temporary source export; application sources remain untouched.
 
 on:
   push:
