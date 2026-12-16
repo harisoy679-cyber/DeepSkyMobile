@@ -125,6 +125,19 @@ manifest = root / "AndroidManifest.xml"
 m = manifest.read_text(encoding="utf-8")
 m = m.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/ic_aperture_star"')
 m = m.replace('android:roundIcon="@mipmap/ic_launcher"', 'android:roundIcon="@drawable/ic_aperture_star"')
+
+# Keep the camera UI in portrait orientation, as requested.
+import re
+activity = re.search(r'<activity\\b[^>]*android:name="[^"]*(?:MainActivity|\\.MainActivity)"[^>]*>', m)
+if activity:
+    tag = activity.group(0)
+    if 'android:screenOrientation=' in tag:
+        updated = re.sub(r'android:screenOrientation="[^"]+"', 'android:screenOrientation="portrait"', tag)
+    else:
+        updated = tag[:-1] + ' android:screenOrientation="portrait">'
+    m = m.replace(tag, updated, 1)
+else:
+    raise SystemExit("MainActivity manifest entry not found; refusing to build with uncertain orientation")
 manifest.write_text(m, encoding="utf-8")
 
 styles = root / "res/values/styles.xml"
