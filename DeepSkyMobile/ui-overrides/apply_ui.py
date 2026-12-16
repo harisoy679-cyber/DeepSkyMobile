@@ -126,19 +126,13 @@ m = manifest.read_text(encoding="utf-8")
 m = m.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/ic_aperture_star"')
 m = m.replace('android:roundIcon="@mipmap/ic_launcher"', 'android:roundIcon="@drawable/ic_aperture_star"')
 
-# Keep the camera UI in portrait orientation, as requested.
-import re
-activity = re.search(r'<activity\\b[^>]*>', m, flags=re.DOTALL)
-if activity:
-    tag = activity.group(0)
-    if 'android:screenOrientation=' in tag:
-        updated = re.sub(r'android:screenOrientation="[^"]+"', 'android:screenOrientation="portrait"', tag)
-    else:
-        updated = tag[:-1] + ' android:screenOrientation="portrait">'
-    m = m.replace(tag, updated, 1)
-else:
-    raise SystemExit("No activity element found in manifest; refusing uncertain orientation")
 manifest.write_text(m, encoding="utf-8")
+
+# Force portrait at runtime; this avoids depending on manifest formatting.
+patch("""        super.onCreate(savedInstanceState)
+""", """        super.onCreate(savedInstanceState)
+        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+""", "portrait orientation")
 
 styles = root / "res/values/styles.xml"
 s = styles.read_text(encoding="utf-8").replace("#05060D", "#050812").replace("#7DD6C9", "#70DDF4").replace("#080A12", "#050812")
