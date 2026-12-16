@@ -211,9 +211,14 @@ new_rows = """        // Reuse the original interactive controls; only their vis
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val firstRowIndices = setOf(0, 1, 7, 8) // Format, capture type, timer, burst
+        // The portrait composition mirrors the reference's left utility group
+        // and right manual-camera group while keeping every original control reachable.
+        val firstRowIndices = setOf(0, 1, 7) // RAW format, single/burst type, timer
         val originalChips = (0 until controlsRow.childCount).map { controlsRow.getChildAt(it) }
-        originalChips.forEachIndexed { index, chip ->
+        val visualOrder = listOf(0, 1, 7, 3, 4, 9, 5, 2, 6, 8)
+        visualOrder.forEach { index ->
+            val chip = originalChips.getOrNull(index)
+                ?: throw IllegalStateException("Missing camera control at index $index")
             (chip.parent as? android.view.ViewGroup)?.removeView(chip)
             val target = if (index in firstRowIndices) firstSettingsRow else secondSettingsRow
             target.addView(chip, LinearLayout.LayoutParams(dp(78), dp(48)).apply {
