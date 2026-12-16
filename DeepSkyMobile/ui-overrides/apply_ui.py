@@ -275,12 +275,34 @@ if src.count(old_rows) != 1:
     raise SystemExit("controls row anchor mismatch; refusing to alter camera source")
 src = src.replace(old_rows, new_rows, 1)
 
-# Reclaim space for the camera preview while keeping the original capture callback.
-src = src.replace("dp(88)\n            )\n        }\n\n        photoCountView", "dp(72)\n            )\n        }\n\n        photoCountView", 1)
-src = src.replace("FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER)",
+# Compact capture dock; preserve the original capturePhoto() listener.
+capture_anchor = """        val captureRow = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(112)
+            )
+        }
+"""
+capture_replacement = """        val captureRow = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(72)
+            )
+        }
+"""
+if src.count(capture_anchor) != 1:
+    raise SystemExit("capture row anchor mismatch; refusing unsafe layout change")
+src = src.replace(capture_anchor, capture_replacement, 1)
+if src.count("FrameLayout.LayoutParams(dp(88), dp(88), Gravity.CENTER)") != 1:
+    raise SystemExit("shutter dimensions anchor mismatch")
+src = src.replace("FrameLayout.LayoutParams(dp(88), dp(88), Gravity.CENTER)",
                   "FrameLayout.LayoutParams(dp(60), dp(60), Gravity.CENTER)", 1)
+if src.count("FrameLayout.LayoutParams(dp(76), dp(62), Gravity.END or Gravity.CENTER_VERTICAL)") != 1:
+    raise SystemExit("thumbnail dimensions anchor mismatch")
 src = src.replace("FrameLayout.LayoutParams(dp(76), dp(62), Gravity.END or Gravity.CENTER_VERTICAL)",
                   "FrameLayout.LayoutParams(dp(54), dp(54), Gravity.END or Gravity.CENTER_VERTICAL)", 1)
+if src.count("FrameLayout.LayoutParams(dp(90), dp(48), Gravity.START or Gravity.CENTER_VERTICAL)") != 1:
+    raise SystemExit("photo counter dimensions anchor mismatch")
 src = src.replace("FrameLayout.LayoutParams(dp(90), dp(48), Gravity.START or Gravity.CENTER_VERTICAL)",
                   "FrameLayout.LayoutParams(dp(72), dp(42), Gravity.START or Gravity.CENTER_VERTICAL)", 1)
 
