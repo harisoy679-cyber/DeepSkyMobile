@@ -37,16 +37,36 @@ jobs:
       - name: Apply modern UI overlay
         run: python3 DeepSkyMobile/ui-overrides/apply_ui.py
 
-      - name: Inspect original camera layout (diagnostic)
-        run: |
-          echo '===== MAIN ACTIVITY SOURCE ====='
-          sed -n '1,1200p' DeepSkyMobile/app/src/main/java/com/example/deepskymobile/MainActivity.kt
-          echo '===== LAYOUT RESOURCES ====='
-          find DeepSkyMobile/app/src/main/res -maxdepth 3 -type f | sort
-
-
       - name: Build debug APK
         run: gradle -p DeepSkyMobile assembleDebug --no-daemon
+
+      - name: Launch APK on Android emulator and capture screen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install -r DeepSkyMobile/app/build/outputs/apk/debug/app-debug.apk
+            adb shell monkey -p com.example.deepskymobile 1
+            sleep 25
+            adb logcat -d -s AndroidRuntime:E
+            if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"; then
+              echo "App crashed during emulator launch"
+              exit 1
+            fi
+            mkdir -p emulator-test
+            adb shell screencap -p /sdcard/deepskymobile-screen.png
+            adb pull /sdcard/deepskymobile-screen.png emulator-test/deepskymobile-screen.png
+
+      - name: Upload emulator screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeepSkyMobile-Android-Emulator-Screenshot
+          path: emulator-test/deepskymobile-screen.png
+          if-no-files-found: error
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
