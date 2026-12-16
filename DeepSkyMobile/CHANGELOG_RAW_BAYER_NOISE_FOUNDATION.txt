@@ -19,3 +19,5 @@ Important limitation:
   to identify compression, CFA pattern, bit depth, black levels and row layout.
 - Existing DNG files remain untouched. This update does not claim that random
   red/green/blue noise has already been removed from saved DNG files.
+
+Build trigger: the GitHub Actions workflow now also runs when tracked files under DeepSkyMobile/ change.
