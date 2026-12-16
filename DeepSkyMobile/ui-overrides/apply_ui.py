@@ -179,8 +179,8 @@ styles = root / "res/values/styles.xml"
 s = styles.read_text(encoding="utf-8").replace("#05060D", "#050812").replace("#7DD6C9", "#70DDF4").replace("#080A12", "#050812")
 styles.write_text(s, encoding="utf-8")
 
-# Portrait-first control layout: split the existing live camera controls into two
-# compact horizontal rows. Existing chip instances/listeners are reused unchanged.
+# Rebuild the portrait camera controls as two compact, balanced columns.
+# Existing chip objects and their click listeners are retained; camera/RAW logic is untouched.
 main = root / "java/com/example/deepskymobile/MainActivity.kt"
 src = main.read_text(encoding="utf-8")
 
@@ -195,7 +195,7 @@ new_scroller = """        val controlsScroller = LinearLayout(this).apply {
         }
 """
 if src.count(old_scroller) != 1:
-    raise SystemExit("portrait controls: controlsScroller declaration mismatch")
+    raise SystemExit("controlsScroller anchor mismatch; refusing to alter camera source")
 src = src.replace(old_scroller, new_scroller, 1)
 
 old_rows = """        controlsScroller.addView(controlsRow)
@@ -207,96 +207,144 @@ old_rows = """        controlsScroller.addView(controlsRow)
             )
         )
 """
-new_rows = """        // Reuse the original interactive controls; only their visual grouping changes.
-        val firstSettingsRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val secondSettingsRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        // The portrait composition mirrors the reference's left utility group
-        // and right manual-camera group while keeping every original control reachable.
-        val firstRowIndices = setOf(0, 1, 7) // RAW format, single/burst type, timer
-        val originalChips = (0 until controlsRow.childCount).map { controlsRow.getChildAt(it) }
-        val visualOrder = listOf(0, 1, 7, 3, 4, 9, 5, 2, 6, 8)
-        visualOrder.forEach { index ->
-            val chip = originalChips.getOrNull(index)
-                ?: throw IllegalStateException("Missing camera control at index $index")
-            (chip.parent as? android.view.ViewGroup)?.removeView(chip)
-            val target = if (index in firstRowIndices) firstSettingsRow else secondSettingsRow
-            target.addView(chip, LinearLayout.LayoutParams(dp(78), dp(48)).apply {
-                rightMargin = dp(5)
-                leftMargin = dp(2)
-            })
-        }
-        fun addSettingsScroller(row: LinearLayout) {
-            val scroller = HorizontalScrollView(this).apply {
-                isHorizontalScrollBarEnabled = false
-                overScrollMode = View.OVER_SCROLL_NEVER
-                clipToPadding = false
-                addView(row, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            }
-            controlsScroller.addView(scroller, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(51)
-            ))
-        }
-        addSettingsScroller(firstSettingsRow)
-        addSettingsScroller(secondSettingsRow)
-        bottomPanel.addView(
-            controlsScroller,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(104)
-            )
+new_rows = """        // The two columns group capture utilities separately from manual exposure.
+        val allCameraChips = listOf(
+            filesChip, typeChip, exposureChip, isoChip, shutterChip,
+            focusChip, flashChip, timerChip, burstChip, wbChip
         )
+        fun compactChip(chip: LinearLayout) {
+            (chip.parent as? ViewGroup)?.removeView(chip)
+            val label = chip.getChildAt(0) as TextView
+            val value = chip.getChildAt(1) as TextView
+            chip.removeAllViews()
+            chip.orientation = LinearLayout.HORIZONTAL
+            chip.gravity = Gravity.CENTER_VERTICAL
+            chip.setPadding(dp(9), 0, dp(7), 0)
+            chip.background = rounded(0xFF111E33.toInt(), 11f, 0xFF2B405F.toInt(), 1f)
+            chip.elevation = dp(1).toFloat()
+            label.textSize = 9f
+            label.setTextColor(0xFF9EADC5.toInt())
+            label.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            value.textSize = 11f
+            value.setTextColor(0xFFF4F7FF.toInt())
+            value.gravity = Gravity.CENTER_VERTICAL or Gravity.END
+            chip.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.48f))
+            chip.addView(value, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.52f))
+        }
+        fun buildControlColumn(title: String, indices: List<Int>): LinearLayout {
+            val column = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.TOP
+            }
+            column.addView(text(title, 9f, 0xFF91A6C5.toInt(), true),
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(17)).apply {
+                    bottomMargin = dp(4)
+                })
+            indices.forEach { index ->
+                val chip = allCameraChips[index]
+                compactChip(chip)
+                column.addView(chip, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(34)
+                ).apply { bottomMargin = dp(4) })
+            }
+            return column
+        }
+        val captureColumn = buildControlColumn("CAPTURE", listOf(0, 1, 7, 2))
+        val manualColumn = buildControlColumn("MANUAL CONTROLS", listOf(3, 4, 9, 5, 6))
+        val controlGrid = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.TOP
+        }
+        controlGrid.addView(captureColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginEnd = dp(7)
+        })
+        val columnDivider = View(this).apply { setBackgroundColor(0xFF263650.toInt()) }
+        controlGrid.addView(columnDivider, LinearLayout.LayoutParams(dp(1), dp(188)))
+        controlGrid.addView(manualColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = dp(7)
+        })
+        controlsScroller.removeAllViews()
+        controlsScroller.addView(controlGrid, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        bottomPanel.addView(controlsScroller, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
 """
 if src.count(old_rows) != 1:
-    raise SystemExit("portrait controls: original controls row block mismatch")
+    raise SystemExit("controls row anchor mismatch; refusing to alter camera source")
 src = src.replace(old_rows, new_rows, 1)
 
-old_capture = """                dp(112)
+# Reclaim space for the camera preview while keeping the original capture callback.
+src = src.replace("dp(88)\n            )\n        }\n\n        photoCountView", "dp(72)\n            )\n        }\n\n        photoCountView", 1)
+src = src.replace("FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER)",
+                  "FrameLayout.LayoutParams(dp(60), dp(60), Gravity.CENTER)", 1)
+src = src.replace("FrameLayout.LayoutParams(dp(76), dp(62), Gravity.END or Gravity.CENTER_VERTICAL)",
+                  "FrameLayout.LayoutParams(dp(54), dp(54), Gravity.END or Gravity.CENTER_VERTICAL)", 1)
+src = src.replace("FrameLayout.LayoutParams(dp(90), dp(48), Gravity.START or Gravity.CENTER_VERTICAL)",
+                  "FrameLayout.LayoutParams(dp(72), dp(42), Gravity.START or Gravity.CENTER_VERTICAL)", 1)
+
+# Move Grid into a compact bottom mode strip beside Burst and the active Photo mode.
+mode_anchor = """        bottomPanel.addView(captureRow)
+        root.addView(
+            bottomPanel,
 """
-# Only change the capture row's declared height, anchored by its declaration.
-capture_anchor = """        val captureRow = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(112)
-            )
+mode_replacement = """        bottomPanel.addView(captureRow)
+
+        previewTools.removeView(gridButton)
+        val modeStrip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(2), dp(4), dp(2), 0)
         }
-"""
-capture_replacement = """        val captureRow = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(88)
-            )
+        compactChip(burstChip)
+        modeStrip.addView(burstChip, LinearLayout.LayoutParams(0, dp(32), 1f).apply {
+            marginEnd = dp(6)
+        })
+        gridButton.text = "GRID OFF"
+        gridButton.textSize = 10f
+        gridButton.background = rounded(0xFF111E33.toInt(), 10f, 0xFF2B405F.toInt(), 1f)
+        modeStrip.addView(gridButton, LinearLayout.LayoutParams(0, dp(32), 1f).apply {
+            marginEnd = dp(6)
+        })
+        val photoMode = text("PHOTO", 10f, 0xFF071522.toInt(), true).apply {
+            gravity = Gravity.CENTER
+            background = rounded(0xFF62DDF4.toInt(), 10f)
         }
+        modeStrip.addView(photoMode, LinearLayout.LayoutParams(0, dp(32), 1f))
+        bottomPanel.addView(modeStrip, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(36)
+        ))
+        root.addView(
+            bottomPanel,
 """
-if src.count(capture_anchor) != 1:
-    raise SystemExit("portrait controls: capture row block mismatch")
-src = src.replace(capture_anchor, capture_replacement, 1)
+if src.count(mode_anchor) != 1:
+    raise SystemExit("bottom mode-strip anchor mismatch; refusing to alter camera source")
+src = src.replace(mode_anchor, mode_replacement, 1)
 
-# Reduce the shutter footprint slightly while preserving its click listener.
-src = src.replace(
-    "FrameLayout.LayoutParams(dp(88), dp(88), Gravity.CENTER)",
-    "FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER)",
-    1
-)
-
-# Keep preview and grid aligned, leaving space for system bars, header and bottom controls.
-src = src.replace("topMargin = dp(74)\n                bottomMargin = dp(252)",
-                  "topMargin = dp(70)\n                bottomMargin = dp(226)", 1)
-src = src.replace("topMargin = dp(74)\n            bottomMargin = dp(252)",
-                  "topMargin = dp(70)\n            bottomMargin = dp(226)", 1)
-
-# Persist portrait orientation (the earlier overlay's orientation patch is deliberately
-# re-applied here after all source edits).
-orientation_line = "        super.onCreate(savedInstanceState)\n"
-if src.count(orientation_line) != 1:
-    raise SystemExit("portrait orientation: onCreate anchor mismatch")
-src = src.replace(orientation_line, orientation_line +
-                  "        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT\n", 1)
+# Align preview and guide to the actual height of the redesigned bottom dock.
+src = src.replace("bottomMargin = dp(226)", "bottomMargin = dp(326)")
 main.write_text(src, encoding="utf-8")
 
-print("DeepSkyMobile UI refresh applied; camera capture logic and stacking/video code are untouched.")
+# Keep the two system bars visible and the activity portrait-first.
+orientation_line = "        super.onCreate(savedInstanceState)\n"
+if src.count(orientation_line) != 1:
+    raise SystemExit("onCreate orientation anchor mismatch")
+# Portrait is already enforced by the earlier overlay stage.
+
+# Minimal lens/aperture mark: clean concentric rings, six straight aperture blades, no glow.
+drawable = root / "res/drawable/ic_aperture_star.xml"
+drawable.write_text("""<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#0B1428" android:pathData="M12,0 L96,0 Q108,0 108,12 L108,96 Q108,108 96,108 L12,108 Q0,108 0,96 L0,12 Q0,0 12,0 Z"/>
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#55CBE8" android:strokeWidth="3" android:pathData="M54,12 A42,42 0,1 1,53.9 12"/>
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#A9DCEC" android:strokeWidth="2" android:pathData="M54,25 A29,29 0,1 1,53.9 25"/>
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#55CBE8" android:strokeWidth="3" android:pathData="M54,25 L54,42 M79,39 L65,48 M79,69 L65,60 M54,83 L54,66 M29,69 L43,60 M29,39 L43,48"/>
+    <path android:fillColor="#0B1428" android:strokeColor="#EAF8FF" android:strokeWidth="2" android:pathData="M54,39 L67,46 L67,62 L54,69 L41,62 L41,46 Z"/>
+    <path android:fillColor="#55CBE8" android:pathData="M54,43 L58,50 L65,54 L58,58 L54,65 L50,58 L43,54 L50,50 Z"/>
+</vector>
+""", encoding="utf-8")
+
+print("Portrait camera UI rebuilt: balanced control columns, compact shutter dock, Burst/Grid/Photo strip, minimal aperture icon.")
