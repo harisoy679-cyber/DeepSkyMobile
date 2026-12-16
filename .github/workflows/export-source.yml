@@ -1,0 +1,35 @@
+name: Export DeepSkyMobile Source
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/export-source.yml"
+      - "DeepSkyMobile_CameraX_Project.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract project source
+        run: |
+          test -s DeepSkyMobile_CameraX_Project.zip
+          unzip -o DeepSkyMobile_CameraX_Project.zip -d .
+          test -d DeepSkyMobile
+          find DeepSkyMobile -type f | sort > source-file-list.txt
+          zip -qr DeepSkyMobile-Source-Export.zip DeepSkyMobile source-file-list.txt -x '*/build/*' '*/.gradle/*'
+
+      - name: Upload source export
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeepSkyMobile-Source-Export
+          path: DeepSkyMobile-Source-Export.zip
+          if-no-files-found: error
+          retention-days: 7
