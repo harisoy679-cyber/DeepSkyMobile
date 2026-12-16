@@ -173,4 +173,120 @@ patch("""        super.onCreate(savedInstanceState)
 styles = root / "res/values/styles.xml"
 s = styles.read_text(encoding="utf-8").replace("#05060D", "#050812").replace("#7DD6C9", "#70DDF4").replace("#080A12", "#050812")
 styles.write_text(s, encoding="utf-8")
+
+# Portrait-first control layout: split the existing live camera controls into two
+# compact horizontal rows. Existing chip instances/listeners are reused unchanged.
+main = root / "java/com/example/deepskymobile/MainActivity.kt"
+src = main.read_text(encoding="utf-8")
+
+old_scroller = """        val controlsScroller = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+        }
+"""
+new_scroller = """        val controlsScroller = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            clipToPadding = false
+        }
+"""
+if src.count(old_scroller) != 1:
+    raise SystemExit("portrait controls: controlsScroller declaration mismatch")
+src = src.replace(old_scroller, new_scroller, 1)
+
+old_rows = """        controlsScroller.addView(controlsRow)
+        bottomPanel.addView(
+            controlsScroller,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(98)
+            )
+        )
+"""
+new_rows = """        // Reuse the original interactive controls; only their visual grouping changes.
+        val firstSettingsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val secondSettingsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val firstRowIndices = setOf(0, 1, 7, 8) // Format, capture type, timer, burst
+        val originalChips = (0 until controlsRow.childCount).map { controlsRow.getChildAt(it) }
+        originalChips.forEachIndexed { index, chip ->
+            (chip.parent as? android.view.ViewGroup)?.removeView(chip)
+            val target = if (index in firstRowIndices) firstSettingsRow else secondSettingsRow
+            target.addView(chip, LinearLayout.LayoutParams(dp(78), dp(48)).apply {
+                rightMargin = dp(5)
+                leftMargin = dp(2)
+            })
+        }
+        fun addSettingsScroller(row: LinearLayout) {
+            val scroller = HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                overScrollMode = View.OVER_SCROLL_NEVER
+                clipToPadding = false
+                addView(row, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            }
+            controlsScroller.addView(scroller, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(51)
+            ))
+        }
+        addSettingsScroller(firstSettingsRow)
+        addSettingsScroller(secondSettingsRow)
+        bottomPanel.addView(
+            controlsScroller,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(104)
+            )
+        )
+"""
+if src.count(old_rows) != 1:
+    raise SystemExit("portrait controls: original controls row block mismatch")
+src = src.replace(old_rows, new_rows, 1)
+
+old_capture = """                dp(112)
+"""
+# Only change the capture row's declared height, anchored by its declaration.
+capture_anchor = """        val captureRow = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(112)
+            )
+        }
+"""
+capture_replacement = """        val captureRow = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(88)
+            )
+        }
+"""
+if src.count(capture_anchor) != 1:
+    raise SystemExit("portrait controls: capture row block mismatch")
+src = src.replace(capture_anchor, capture_replacement, 1)
+
+# Reduce the shutter footprint slightly while preserving its click listener.
+src = src.replace(
+    "FrameLayout.LayoutParams(dp(88), dp(88), Gravity.CENTER)",
+    "FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER)",
+    1
+)
+
+# Keep preview and grid aligned, leaving space for system bars, header and bottom controls.
+src = src.replace("topMargin = dp(74)\n                bottomMargin = dp(252)",
+                  "topMargin = dp(70)\n                bottomMargin = dp(226)", 1)
+src = src.replace("topMargin = dp(74)\n            bottomMargin = dp(252)",
+                  "topMargin = dp(70)\n            bottomMargin = dp(226)", 1)
+
+# Persist portrait orientation (the earlier overlay's orientation patch is deliberately
+# re-applied here after all source edits).
+orientation_line = "        super.onCreate(savedInstanceState)\n"
+if src.count(orientation_line) != 1:
+    raise SystemExit("portrait orientation: onCreate anchor mismatch")
+src = src.replace(orientation_line, orientation_line +
+                  "        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT\n", 1)
+main.write_text(src, encoding="utf-8")
+
 print("DeepSkyMobile UI refresh applied; camera capture logic and stacking/video code are untouched.")
