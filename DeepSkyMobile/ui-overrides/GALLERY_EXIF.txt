@@ -1,1 +1,0 @@
-JPEG captures now receive EXIF fields after image processing. Values are sourced from the capture result and active camera characteristics where available.
