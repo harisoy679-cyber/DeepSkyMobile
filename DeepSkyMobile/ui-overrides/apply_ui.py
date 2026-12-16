@@ -19,10 +19,19 @@ patch("""        window.setFlags(
         window.navigationBarColor = Color.rgb(8, 10, 18)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
 """, """        // Keep Android status and navigation bars visible; never use immersive fullscreen.
-        window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        window.clearFlags(
+            WindowManager.LayoutParams.FLAG_FULLSCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or
+                WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
+        )
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(true)
+        }
+        window.decorView.systemUiVisibility = 0
+        window.decorView.setOnApplyWindowInsetsListener(null)
         window.statusBarColor = Color.rgb(5, 8, 18)
         window.navigationBarColor = Color.rgb(5, 8, 18)
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
 """, "restore system bars")
 patch("""        val root = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
@@ -146,14 +155,10 @@ drawable.write_text("""<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#081226" android:pathData="M54,4A50,50 0,1 0,54 104A50,50 0,1 0,54 4" />
-    <path android:fillColor="#4ECBEF" android:pathData="M50,17 L69,25 L63,43 L48,48 L37,34 Z" />
-    <path android:fillColor="#7C83F5" android:pathData="M72,29 L89,45 L78,61 L61,56 L61,42 Z" />
-    <path android:fillColor="#4ECBEF" android:pathData="M88,65 L78,85 L58,82 L55,65 L68,54 Z" />
-    <path android:fillColor="#8A78F6" android:pathData="M54,90 L34,83 L40,65 L55,60 L67,74 Z" />
-    <path android:fillColor="#4ECBEF" android:pathData="M20,63 L29,43 L49,46 L52,64 L39,75 Z" />
-    <path android:fillColor="#7C83F5" android:pathData="M36,24 L53,17 L64,31 L56,47 L40,44 Z" />
-    <path android:fillColor="#F4F7FF" android:pathData="M54,37 L58,49 L71,50 L61,58 L64,71 L54,63 L44,71 L47,58 L37,50 L50,49 Z" />
+    <path android:fillColor="#0A1428" android:pathData="M54,4A50,50 0,1 0,54 104A50,50 0,1 0,54 4"/>
+    <path android:strokeColor="#4CC9F0" android:strokeWidth="3" android:fillColor="@android:color/transparent" android:pathData="M54,15A39,39 0,1 0,54 93A39,39 0,1 0,54 15"/>
+    <path android:fillColor="#4CC9F0" android:pathData="M54,22 L68,44 L86,54 L68,64 L54,86 L40,64 L22,54 L40,44 Z"/>
+    <path android:fillColor="#F4F7FF" android:pathData="M54,39 L59,49 L70,54 L59,59 L54,70 L49,59 L38,54 L49,49 Z"/>
 </vector>
 """, encoding="utf-8")
 
