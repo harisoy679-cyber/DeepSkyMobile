@@ -1,0 +1,21 @@
+DeepSkyMobile — RAW Bayer noise-processing foundation
+
+Added:
+- A conservative 16-bit Bayer-mosaic processor that operates on same-colour CFA
+  neighbours, suppresses extreme isolated hot pixels, and lightly smooths only
+  locally smooth shadow samples.
+- Bright-neighbour and local-spread guards intended to protect compact stars and
+  edges.
+- Unsigned 16-bit sample handling and explicit black/white/noise-level inputs.
+
+Validation:
+- Kotlin standalone compile passed.
+- Synthetic hot-pixel and shadow-smoothing smoke checks passed.
+
+Important limitation:
+- The processor is compiled into the app but is NOT connected to DNG saving yet.
+  CameraX currently writes DNG internally, so applying this safely requires a
+  verified RAW mosaic read/write path. A real Samsung A07 DNG sample is needed
+  to identify compression, CFA pattern, bit depth, black levels and row layout.
+- Existing DNG files remain untouched. This update does not claim that random
+  red/green/blue noise has already been removed from saved DNG files.
