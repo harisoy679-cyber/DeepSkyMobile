@@ -31,6 +31,42 @@ patch("""        val root = FrameLayout(this).apply {
             setBackgroundColor(Color.rgb(5, 8, 18))
         }
 """, "root background")
+
+patch("""        root.addView(
+            previewView,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+""", """        // Dedicated portrait preview viewport, separated from header and controls.
+        root.addView(
+            previewView,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ).apply {
+                topMargin = dp(74)
+                bottomMargin = dp(252)
+                leftMargin = dp(8)
+                rightMargin = dp(8)
+            }
+        )
+""", "portrait preview layout")
+
+patch("""        root.addView(gridOverlay, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+""", """        root.addView(gridOverlay, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ).apply {
+            topMargin = dp(74)
+            bottomMargin = dp(252)
+            leftMargin = dp(8)
+            rightMargin = dp(8)
+        })
+""", "portrait grid layout")
+
 patch("""            setPadding(dp(18), dp(18), dp(14), dp(14))
             setBackgroundColor(0xE60B1220.toInt())
         }
