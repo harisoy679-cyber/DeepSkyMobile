@@ -34,6 +34,9 @@ jobs:
       - name: Extract Android project
         run: unzip -o DeepSkyMobile_CameraX_Project.zip -d .
 
+      - name: Apply modern UI overlay
+        run: python3 DeepSkyMobile/ui-overrides/apply_ui.py
+
       - name: Build debug APK
         run: gradle -p DeepSkyMobile assembleDebug --no-daemon
 
