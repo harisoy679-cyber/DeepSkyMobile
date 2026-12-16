@@ -37,6 +37,9 @@ jobs:
       - name: Apply modern UI overlay
         run: python3 DeepSkyMobile/ui-overrides/apply_ui.py
 
+      - name: Add Gallery EXIF metadata
+        run: python3 DeepSkyMobile/ui-overrides/add_gallery_exif.py
+
       - name: Build debug APK
         run: gradle -p DeepSkyMobile assembleDebug --no-daemon
 
