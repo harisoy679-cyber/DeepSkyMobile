@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'DeepSkyMobile_CameraX_Project.zip'
+      - 'DeepSkyMobile/**'
 
 jobs:
   build:
