@@ -405,7 +405,8 @@ src = src.replace("bottomMargin = dp(252)", "bottomMargin = dp(245)")
 main.write_text(src, encoding="utf-8")
 
 # Align preview and guide to the actual height of the redesigned bottom dock.
-src = src.replace("bottomMargin = dp(226)", "bottomMargin = dp(301)")
+src = src.replace("bottomMargin = dp(226)", "bottomMargin = dp(245)")
+src = src.replace("bottomMargin = dp(252)", "bottomMargin = dp(245)")
 main.write_text(src, encoding="utf-8")
 
 # Keep the two system bars visible and the activity portrait-first.
@@ -429,4 +430,4 @@ drawable.write_text("""<?xml version="1.0" encoding="utf-8"?>
 </vector>
 """, encoding="utf-8")
 
-print("Portrait camera UI rebuilt: balanced control columns, compact shutter dock, Burst/Grid/Photo strip, minimal aperture icon.")
+print("Portrait camera UI rebuilt: four primary exposure controls, expandable secondary settings, compact shutter dock, Photo/Grid/Burst strip.")
