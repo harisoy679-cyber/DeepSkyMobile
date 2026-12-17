@@ -378,22 +378,6 @@ if src.count(mode_anchor) != 1:
     raise SystemExit("mode strip insertion anchor mismatch")
 src = src.replace(mode_anchor, mode_replacement, 1)
 # Keep the existing burst control available in the mode strip; no click listener is replaced.
-mode_start = """        compactChip(burstChip)
-        modeStrip.addView(burstChip, LinearLayout.LayoutParams(0, dp(32), 1f).apply {
-            marginEnd = dp(6)
-        })
-"""
-mode_new = """        burstChip.orientation = LinearLayout.HORIZONTAL
-        burstChip.gravity = Gravity.CENTER
-        burstChip.setPadding(dp(8), 0, dp(8), 0)
-        burstChip.background = rounded(0xFF111B2A.toInt(), 10f, 0xFF2C3B52.toInt(), 1f)
-        modeStrip.addView(burstChip, LinearLayout.LayoutParams(0, dp(32), 1f).apply {
-            marginEnd = dp(6)
-        })
-"""
-if src.count(mode_start) != 1:
-    raise SystemExit("burst strip anchor mismatch")
-src = src.replace(mode_start, mode_new, 1)
 src = src.replace("bottomMargin = dp(301)", "bottomMargin = dp(245)")
 src = src.replace("bottomMargin = dp(252)", "bottomMargin = dp(245)")
 main.write_text(src, encoding="utf-8")
