@@ -311,6 +311,78 @@ old_rows = """        controlsScroller.addView(controlsRow)
 if src.count(old_rows) != 1:
     raise SystemExit("controls row anchor mismatch")
 src = src.replace(old_rows, new_rows, 1)
+
+# Compact shutter dock and move the three camera modes to the bottom edge.
+capture_anchor = """        val captureRow = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(112)
+            )
+        }
+"""
+capture_new = """        val captureRow = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(82)
+            )
+        }
+"""
+if src.count(capture_anchor) != 1:
+    raise SystemExit("capture row sizing anchor mismatch")
+src = src.replace(capture_anchor, capture_new, 1)
+for old_dim, new_dim, label in [
+    ("FrameLayout.LayoutParams(dp(88), dp(88), Gravity.CENTER)", "FrameLayout.LayoutParams(dp(68), dp(68), Gravity.CENTER)", "shutter"),
+    ("FrameLayout.LayoutParams(dp(76), dp(62), Gravity.END or Gravity.CENTER_VERTICAL)", "FrameLayout.LayoutParams(dp(54), dp(54), Gravity.END or Gravity.CENTER_VERTICAL)", "thumbnail"),
+    ("FrameLayout.LayoutParams(dp(90), dp(48), Gravity.START or Gravity.CENTER_VERTICAL)", "FrameLayout.LayoutParams(dp(66), dp(42), Gravity.START or Gravity.CENTER_VERTICAL)", "photo counter"),
+]:
+    if src.count(old_dim) != 1:
+        raise SystemExit(f"{label} dimension anchor mismatch")
+    src = src.replace(old_dim, new_dim, 1)
+
+mode_anchor = """        bottomPanel.addView(captureRow)
+        root.addView(
+            bottomPanel,
+"""
+mode_replacement = """        bottomPanel.addView(captureRow)
+
+        // Keep Burst and Grid functional while presenting a simple Photo/Grid/Burst strip.
+        previewTools.removeView(gridButton)
+        (burstChip.parent as? ViewGroup)?.removeView(burstChip)
+        val modeStrip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(2), dp(3), dp(2), 0)
+        }
+        burstChip.orientation = LinearLayout.HORIZONTAL
+        burstChip.gravity = Gravity.CENTER
+        burstChip.setPadding(dp(8), 0, dp(8), 0)
+        burstChip.background = rounded(0xFF111B2A.toInt(), 10f, 0xFF2C3B52.toInt(), 1f)
+        modeStrip.addView(burstChip, LinearLayout.LayoutParams(0, dp(32), 1f).apply {
+            marginEnd = dp(6)
+        })
+        gridButton.text = "GRID"
+        gridButton.textSize = 10f
+        gridButton.background = rounded(0xFF111B2A.toInt(), 10f, 0xFF2C3B52.toInt(), 1f)
+        modeStrip.addView(gridButton, LinearLayout.LayoutParams(0, dp(32), 1f).apply {
+            marginEnd = dp(6)
+        })
+        val photoMode = TextView(this).apply {
+            text = "PHOTO"
+            textSize = 10f
+            setTextColor(0xFF071522.toInt())
+            gravity = Gravity.CENTER
+            background = rounded(0xFF62DDF4.toInt(), 10f)
+        }
+        modeStrip.addView(photoMode, LinearLayout.LayoutParams(0, dp(32), 1f))
+        bottomPanel.addView(modeStrip, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(36)
+        ))
+        root.addView(
+            bottomPanel,
+"""
+if src.count(mode_anchor) != 1:
+    raise SystemExit("mode strip insertion anchor mismatch")
+src = src.replace(mode_anchor, mode_replacement, 1)
 # Keep the existing burst control available in the mode strip; no click listener is replaced.
 mode_start = """        compactChip(burstChip)
         modeStrip.addView(burstChip, LinearLayout.LayoutParams(0, dp(32), 1f).apply {
