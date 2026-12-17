@@ -179,25 +179,127 @@ styles = root / "res/values/styles.xml"
 s = styles.read_text(encoding="utf-8").replace("#05060D", "#050812").replace("#7DD6C9", "#70DDF4").replace("#080A12", "#050812")
 styles.write_text(s, encoding="utf-8")
 
-# Rebuild the portrait camera controls as two compact, balanced columns.
-# Existing chip objects and their click listeners are retained; camera/RAW logic is untouched.
+# Rebuild the lower camera dock to follow the supplied Deep Sky Camera-inspired mockup.
+# Four primary controls stay visible; secondary capture options remain accessible in More.
 main = root / "java/com/example/deepskymobile/MainActivity.kt"
 src = main.read_text(encoding="utf-8")
 
-old_scroller = """        val controlsScroller = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            clipToPadding = false
-        }
-"""
-new_scroller = """        val controlsScroller = LinearLayout(this).apply {
+old_scroller = """        val controlsScroller = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             clipToPadding = false
         }
 """
 if src.count(old_scroller) != 1:
     raise SystemExit("controlsScroller anchor mismatch; refusing to alter camera source")
-src = src.replace(old_scroller, new_scroller, 1)
 
+allCameraChips = listOf(
+    filesChip, typeChip, exposureChip, isoChip, shutterChip,
+    focusChip, flashChip, timerChip, burstChip, wbChip
+)
+
+def_unused = None
+new_rows = """        val allCameraChips = listOf(
+            filesChip, typeChip, exposureChip, isoChip, shutterChip,
+            focusChip, flashChip, timerChip, burstChip, wbChip
+        )
+        fun detachChip(chip: LinearLayout) {
+            (chip.parent as? ViewGroup)?.removeView(chip)
+        }
+        fun styleMainControl(chip: LinearLayout) {
+            detachChip(chip)
+            chip.orientation = LinearLayout.VERTICAL
+            chip.gravity = Gravity.CENTER
+            chip.setPadding(dp(4), dp(5), dp(4), dp(5))
+            chip.background = rounded(0xF20C1423.toInt(), 12f, 0xFF29384E.toInt(), 1f)
+            chip.elevation = dp(2).toFloat()
+            (chip.getChildAt(0) as? TextView)?.apply {
+                textSize = 10f
+                setTextColor(0xFF9BA9BC.toInt())
+                gravity = Gravity.CENTER
+            }
+            (chip.getChildAt(1) as? TextView)?.apply {
+                textSize = 15f
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+            }
+        }
+        fun compactChip(chip: LinearLayout) {
+            detachChip(chip)
+            val label = chip.getChildAt(0) as TextView
+            val value = chip.getChildAt(1) as TextView
+            chip.orientation = LinearLayout.HORIZONTAL
+            chip.gravity = Gravity.CENTER_VERTICAL
+            chip.setPadding(dp(10), 0, dp(8), 0)
+            chip.background = rounded(0xFF111B2A.toInt(), 10f, 0xFF2C3B52.toInt(), 1f)
+            label.textSize = 10f
+            label.setTextColor(0xFF9BA9BC.toInt())
+            label.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            value.textSize = 12f
+            value.setTextColor(0xFFF4F7FC.toInt())
+            value.gravity = Gravity.CENTER_VERTICAL or Gravity.END
+        }
+
+        val primaryControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        listOf(isoChip, shutterChip, wbChip, focusChip).forEach { chip ->
+            styleMainControl(chip)
+            primaryControls.addView(chip, LinearLayout.LayoutParams(
+                0, dp(66), 1f
+            ).apply {
+                marginStart = dp(3)
+                marginEnd = dp(3)
+            })
+        }
+        bottomPanel.addView(primaryControls, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(72)
+        ))
+
+        val moreOptions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            visibility = View.GONE
+        }
+        listOf(filesChip, typeChip, timerChip, exposureChip, flashChip).forEach { chip ->
+            compactChip(chip)
+            moreOptions.addView(chip, LinearLayout.LayoutParams(
+                dp(112), dp(34)
+            ).apply { marginEnd = dp(6) })
+        }
+        val moreScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            visibility = View.GONE
+            addView(moreOptions, ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)
+            ))
+        }
+        val moreButton = TextView(this).apply {
+            text = "MORE SETTINGS  ▾"
+            textSize = 10f
+            setTextColor(0xFF8EA7C8.toInt())
+            gravity = Gravity.CENTER
+            setPadding(dp(10), 0, dp(10), 0)
+            setOnClickListener {
+                val show = moreScroll.visibility != View.VISIBLE
+                moreScroll.visibility = if (show) View.VISIBLE else View.GONE
+                text = if (show) "LESS SETTINGS  ▴" else "MORE SETTINGS  ▾"
+            }
+        }
+        bottomPanel.addView(moreButton, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(25)
+        ))
+        bottomPanel.addView(moreScroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(38)
+        ))
+"""
+if src.count(old_scroller) != 1:
+    raise SystemExit("controls scroller count mismatch")
+src = src.replace(old_scroller, """        val controlsScroller = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            clipToPadding = false
+        }
+""", 1)
 old_rows = """        controlsScroller.addView(controlsRow)
         bottomPanel.addView(
             controlsScroller,
@@ -207,142 +309,29 @@ old_rows = """        controlsScroller.addView(controlsRow)
             )
         )
 """
-new_rows = """        // The two columns group capture utilities separately from manual exposure.
-        val allCameraChips = listOf(
-            filesChip, typeChip, exposureChip, isoChip, shutterChip,
-            focusChip, flashChip, timerChip, burstChip, wbChip
-        )
-        fun compactChip(chip: LinearLayout) {
-            (chip.parent as? ViewGroup)?.removeView(chip)
-            val label = chip.getChildAt(0) as TextView
-            val value = chip.getChildAt(1) as TextView
-            chip.removeAllViews()
-            chip.orientation = LinearLayout.HORIZONTAL
-            chip.gravity = Gravity.CENTER_VERTICAL
-            chip.setPadding(dp(11), 0, dp(9), 0)
-            chip.background = rounded(0xFF17243A.toInt(), 10f, 0xFF3A4B68.toInt(), 1f)
-            chip.elevation = dp(1).toFloat()
-            label.textSize = 9.5f
-            label.setTextColor(0xFF9EADC5.toInt())
-            label.gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            value.textSize = 12f
-            value.setTextColor(0xFFECF5FF.toInt())
-            value.gravity = Gravity.CENTER_VERTICAL or Gravity.END
-            chip.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.48f))
-            chip.addView(value, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.52f))
-        }
-        fun buildControlColumn(title: String, indices: List<Int>): LinearLayout {
-            val column = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.TOP
-            }
-            column.addView(text(title, 9f, 0xFF91A6C5.toInt(), true),
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(17)).apply {
-                    bottomMargin = dp(4)
-                })
-            indices.forEach { index ->
-                val chip = allCameraChips[index]
-                compactChip(chip)
-                column.addView(chip, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(30)
-                ).apply { bottomMargin = dp(3) })
-            }
-            return column
-        }
-        val captureColumn = buildControlColumn("CAPTURE", listOf(0, 1, 7, 2))
-        val manualColumn = buildControlColumn("MANUAL CONTROLS", listOf(3, 4, 9, 5, 6))
-        val controlGrid = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.TOP
-        }
-        controlGrid.addView(captureColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginEnd = dp(7)
-        })
-        val columnDivider = View(this).apply { setBackgroundColor(0xFF34445E.toInt()) }
-        controlGrid.addView(columnDivider, LinearLayout.LayoutParams(dp(1), dp(188)))
-        controlGrid.addView(manualColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginStart = dp(7)
-        })
-        controlsScroller.removeAllViews()
-        controlsScroller.addView(controlGrid, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
-        bottomPanel.addView(controlsScroller, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
-"""
 if src.count(old_rows) != 1:
-    raise SystemExit("controls row anchor mismatch; refusing to alter camera source")
+    raise SystemExit("controls row anchor mismatch")
 src = src.replace(old_rows, new_rows, 1)
-
-# Compact capture dock; preserve the original capturePhoto() listener.
-capture_anchor = """        val captureRow = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(112)
-            )
-        }
-"""
-capture_replacement = """        val captureRow = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(72)
-            )
-        }
-"""
-if src.count(capture_anchor) != 1:
-    raise SystemExit("capture row anchor mismatch; refusing unsafe layout change")
-src = src.replace(capture_anchor, capture_replacement, 1)
-if src.count("FrameLayout.LayoutParams(dp(88), dp(88), Gravity.CENTER)") != 1:
-    raise SystemExit("shutter dimensions anchor mismatch")
-src = src.replace("FrameLayout.LayoutParams(dp(88), dp(88), Gravity.CENTER)",
-                  "FrameLayout.LayoutParams(dp(60), dp(60), Gravity.CENTER)", 1)
-if src.count("FrameLayout.LayoutParams(dp(76), dp(62), Gravity.END or Gravity.CENTER_VERTICAL)") != 1:
-    raise SystemExit("thumbnail dimensions anchor mismatch")
-src = src.replace("FrameLayout.LayoutParams(dp(76), dp(62), Gravity.END or Gravity.CENTER_VERTICAL)",
-                  "FrameLayout.LayoutParams(dp(54), dp(54), Gravity.END or Gravity.CENTER_VERTICAL)", 1)
-if src.count("FrameLayout.LayoutParams(dp(90), dp(48), Gravity.START or Gravity.CENTER_VERTICAL)") != 1:
-    raise SystemExit("photo counter dimensions anchor mismatch")
-src = src.replace("FrameLayout.LayoutParams(dp(90), dp(48), Gravity.START or Gravity.CENTER_VERTICAL)",
-                  "FrameLayout.LayoutParams(dp(72), dp(42), Gravity.START or Gravity.CENTER_VERTICAL)", 1)
-
-# Move Grid into a compact bottom mode strip beside Burst and the active Photo mode.
-mode_anchor = """        bottomPanel.addView(captureRow)
-        root.addView(
-            bottomPanel,
-"""
-mode_replacement = """        bottomPanel.addView(captureRow)
-
-        previewTools.removeView(gridButton)
-        val modeStrip = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(dp(2), dp(4), dp(2), 0)
-        }
-        compactChip(burstChip)
+# Keep the existing burst control available in the mode strip; no click listener is replaced.
+mode_start = """        compactChip(burstChip)
         modeStrip.addView(burstChip, LinearLayout.LayoutParams(0, dp(32), 1f).apply {
             marginEnd = dp(6)
         })
-        gridButton.text = "GRID OFF"
-        gridButton.textSize = 10f
-        gridButton.background = rounded(0xFF111E33.toInt(), 10f, 0xFF2B405F.toInt(), 1f)
-        modeStrip.addView(gridButton, LinearLayout.LayoutParams(0, dp(32), 1f).apply {
+"""
+mode_new = """        burstChip.orientation = LinearLayout.HORIZONTAL
+        burstChip.gravity = Gravity.CENTER
+        burstChip.setPadding(dp(8), 0, dp(8), 0)
+        burstChip.background = rounded(0xFF111B2A.toInt(), 10f, 0xFF2C3B52.toInt(), 1f)
+        modeStrip.addView(burstChip, LinearLayout.LayoutParams(0, dp(32), 1f).apply {
             marginEnd = dp(6)
         })
-        val photoMode = text("PHOTO", 10f, 0xFF071522.toInt(), true).apply {
-            gravity = Gravity.CENTER
-            background = rounded(0xFF62DDF4.toInt(), 10f)
-        }
-        modeStrip.addView(photoMode, LinearLayout.LayoutParams(0, dp(32), 1f))
-        bottomPanel.addView(modeStrip, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(36)
-        ))
-        root.addView(
-            bottomPanel,
 """
-if src.count(mode_anchor) != 1:
-    raise SystemExit("bottom mode-strip anchor mismatch; refusing to alter camera source")
-src = src.replace(mode_anchor, mode_replacement, 1)
+if src.count(mode_start) != 1:
+    raise SystemExit("burst strip anchor mismatch")
+src = src.replace(mode_start, mode_new, 1)
+src = src.replace("bottomMargin = dp(301)", "bottomMargin = dp(245)")
+src = src.replace("bottomMargin = dp(252)", "bottomMargin = dp(245)")
+main.write_text(src, encoding="utf-8")
 
 # Align preview and guide to the actual height of the redesigned bottom dock.
 src = src.replace("bottomMargin = dp(226)", "bottomMargin = dp(301)")
