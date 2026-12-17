@@ -34,6 +34,11 @@ jobs:
       - name: Extract Android project
         run: unzip -o DeepSkyMobile_CameraX_Project.zip -d .
 
+      - name: Diagnose camera control source anchors
+        run: |
+          grep -n -E 'controlsScroller|controlsRow|bottomPanel|isoChip|shutterChip|wbChip|focusChip|burstChip|gridButton|captureRow|previewTools' DeepSkyMobile/app/src/main/java/com/example/deepskymobile/MainActivity.kt || true
+          sed -n '400,900p' DeepSkyMobile/app/src/main/java/com/example/deepskymobile/MainActivity.kt
+
       - name: Apply modern UI overlay
         run: python3 DeepSkyMobile/ui-overrides/apply_ui.py
 
