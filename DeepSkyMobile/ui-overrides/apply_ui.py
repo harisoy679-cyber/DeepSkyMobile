@@ -184,8 +184,8 @@ styles.write_text(s, encoding="utf-8")
 main = root / "java/com/example/deepskymobile/MainActivity.kt"
 src = main.read_text(encoding="utf-8")
 
-old_scroller = """        val controlsScroller = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+old_scroller = """        val controlsScroller = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
             clipToPadding = false
         }
 """
