@@ -25,6 +25,18 @@ patch("""        window.setFlags(
                 WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or
                 WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
         )
+        window.attributes = window.attributes.apply {
+            flags = flags and WindowManager.LayoutParams.FLAG_FULLSCREEN.inv()
+            flags = flags and WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS.inv()
+        }
+        // Re-apply after every resume/focus change because the source activity may restore immersive flags.
+        fun enforceSystemBars() {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+            window.statusBarColor = Color.rgb(5, 8, 18)
+            window.navigationBarColor = Color.rgb(5, 8, 18)
+        }
+        enforceSystemBars()
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
             window.setDecorFitsSystemWindows(true)
         }
@@ -173,6 +185,10 @@ manifest.write_text(m, encoding="utf-8")
 patch("""        super.onCreate(savedInstanceState)
 """, """        super.onCreate(savedInstanceState)
         requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        window.decorView.post {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+        }
 """, "portrait orientation")
 
 styles = root / "res/values/styles.xml"
@@ -237,13 +253,14 @@ new_rows = """        val allCameraChips = listOf(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        listOf(isoChip, shutterChip, wbChip, focusChip).forEach { chip ->
+        // Keep capture type (RAW/JPEG) directly visible instead of hiding it in a scroll row.
+        listOf(isoChip, shutterChip, wbChip, focusChip, typeChip).forEach { chip ->
             styleMainControl(chip)
             primaryControls.addView(chip, LinearLayout.LayoutParams(
                 0, dp(66), 1f
             ).apply {
-                marginStart = dp(3)
-                marginEnd = dp(3)
+                marginStart = dp(2)
+                marginEnd = dp(2)
             })
         }
         bottomPanel.addView(primaryControls, LinearLayout.LayoutParams(
@@ -254,7 +271,7 @@ new_rows = """        val allCameraChips = listOf(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        listOf(filesChip, typeChip, timerChip, exposureChip, flashChip).forEach { chip ->
+        listOf(filesChip, timerChip, exposureChip, flashChip).forEach { chip ->
             compactChip(chip)
             moreOptions.addView(chip, LinearLayout.LayoutParams(
                 dp(112), dp(34)
