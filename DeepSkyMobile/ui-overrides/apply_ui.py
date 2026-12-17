@@ -436,4 +436,60 @@ m = m.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/ic_
 m = m.replace('android:roundIcon="@mipmap/ic_launcher"', 'android:roundIcon="@drawable/ic_aperture_star"')
 manifest.write_text(m, encoding="utf-8")
 
+# Final system-bar guard: re-show both Android bars after focus/resume, overriding any
+# immersive flags restored by the original camera activity.
+main = root / "java/com/example/deepskymobile/MainActivity.kt"
+src = main.read_text(encoding="utf-8")
+bar_guard = """
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            window.clearFlags(
+                WindowManager.LayoutParams.FLAG_FULLSCREEN or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                    WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or
+                    WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
+            )
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                window.insetsController?.show(
+                    android.view.WindowInsets.Type.statusBars() or
+                        android.view.WindowInsets.Type.navigationBars()
+                )
+                window.insetsController?.systemBarsBehavior =
+                    android.view.WindowInsetsController.BEHAVIOR_DEFAULT
+                window.setDecorFitsSystemWindows(true)
+            } else {
+                @Suppress("DEPRECATION")
+                window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+            }
+            window.statusBarColor = Color.rgb(5, 8, 18)
+            window.navigationBarColor = Color.rgb(5, 8, 18)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        window.clearFlags(
+            WindowManager.LayoutParams.FLAG_FULLSCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+        )
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            window.insetsController?.show(
+                android.view.WindowInsets.Type.statusBars() or
+                    android.view.WindowInsets.Type.navigationBars()
+            )
+            window.setDecorFitsSystemWindows(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+        }
+    }
+"""
+if "override fun onWindowFocusChanged(hasFocus: Boolean)" not in src:
+    end = src.rfind("}")
+    if end < 0:
+        raise SystemExit("MainActivity class closing brace not found")
+    src = src[:end] + bar_guard + "\\n" + src[end:]
+main.write_text(src, encoding="utf-8")
+
 print("Applied Deep Sky Mobile D-orbit-star brand mark to launcher and camera header.")
