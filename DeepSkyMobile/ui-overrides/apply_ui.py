@@ -259,7 +259,6 @@ new_rows = """        val allCameraChips = listOf(
         val moreOptions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            visibility = View.GONE
         }
         listOf(filesChip, typeChip, timerChip, exposureChip, flashChip).forEach { chip ->
             compactChip(chip)
