@@ -1,1 +1,3 @@
 The Android build applies apply_ui.py after extracting DeepSkyMobile_CameraX_Project.zip. This file is a build trigger and does not change camera logic.
+
+Diagnostic build: inspect actual extracted camera-control layout before correcting UI overlay.
