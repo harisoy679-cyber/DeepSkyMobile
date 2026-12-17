@@ -489,7 +489,7 @@ if "override fun onWindowFocusChanged(hasFocus: Boolean)" not in src:
     class_anchor = "    override fun onCreate(savedInstanceState: Bundle?) {"
     if src.count(class_anchor) != 1:
         raise SystemExit("MainActivity onCreate member anchor mismatch; refusing unsafe lifecycle patch")
-    src = src.replace(class_anchor, bar_guard + "\\n" + class_anchor, 1)
+    src = src.replace(class_anchor, bar_guard + class_anchor, 1)
 main.write_text(src, encoding="utf-8")
 
 print("Applied Deep Sky Mobile D-orbit-star brand mark to launcher and camera header.")
