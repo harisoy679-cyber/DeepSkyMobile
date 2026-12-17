@@ -219,14 +219,14 @@ new_rows = """        // The two columns group capture utilities separately from
             chip.removeAllViews()
             chip.orientation = LinearLayout.HORIZONTAL
             chip.gravity = Gravity.CENTER_VERTICAL
-            chip.setPadding(dp(9), 0, dp(7), 0)
-            chip.background = rounded(0xFF111E33.toInt(), 11f, 0xFF2B405F.toInt(), 1f)
+            chip.setPadding(dp(11), 0, dp(9), 0)
+            chip.background = rounded(0xFF17243A.toInt(), 10f, 0xFF3A4B68.toInt(), 1f)
             chip.elevation = dp(1).toFloat()
-            label.textSize = 9f
+            label.textSize = 9.5f
             label.setTextColor(0xFF9EADC5.toInt())
             label.gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            value.textSize = 11f
-            value.setTextColor(0xFFF4F7FF.toInt())
+            value.textSize = 12f
+            value.setTextColor(0xFFECF5FF.toInt())
             value.gravity = Gravity.CENTER_VERTICAL or Gravity.END
             chip.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.48f))
             chip.addView(value, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.52f))
@@ -244,8 +244,8 @@ new_rows = """        // The two columns group capture utilities separately from
                 val chip = allCameraChips[index]
                 compactChip(chip)
                 column.addView(chip, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(34)
-                ).apply { bottomMargin = dp(4) })
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(30)
+                ).apply { bottomMargin = dp(3) })
             }
             return column
         }
@@ -258,7 +258,7 @@ new_rows = """        // The two columns group capture utilities separately from
         controlGrid.addView(captureColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
             marginEnd = dp(7)
         })
-        val columnDivider = View(this).apply { setBackgroundColor(0xFF263650.toInt()) }
+        val columnDivider = View(this).apply { setBackgroundColor(0xFF34445E.toInt()) }
         controlGrid.addView(columnDivider, LinearLayout.LayoutParams(dp(1), dp(188)))
         controlGrid.addView(manualColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
             marginStart = dp(7)
@@ -345,7 +345,7 @@ if src.count(mode_anchor) != 1:
 src = src.replace(mode_anchor, mode_replacement, 1)
 
 # Align preview and guide to the actual height of the redesigned bottom dock.
-src = src.replace("bottomMargin = dp(226)", "bottomMargin = dp(326)")
+src = src.replace("bottomMargin = dp(226)", "bottomMargin = dp(301)")
 main.write_text(src, encoding="utf-8")
 
 # Keep the two system bars visible and the activity portrait-first.
