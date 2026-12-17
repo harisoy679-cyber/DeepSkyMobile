@@ -410,19 +410,30 @@ if src.count(orientation_line) != 1:
     raise SystemExit("onCreate orientation anchor mismatch")
 # Portrait is already enforced by the earlier overlay stage.
 
-# Minimal lens/aperture mark: clean concentric rings, six straight aperture blades, no glow.
+# Deep Sky Mobile brand mark based on the supplied D/orbit/star reference.
+# Use one shared vector asset for the app launcher and the in-app header.
 drawable = root / "res/drawable/ic_aperture_star.xml"
+drawable.parent.mkdir(parents=True, exist_ok=True)
 drawable.write_text("""<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#0B1428" android:pathData="M12,0 L96,0 Q108,0 108,12 L108,96 Q108,108 96,108 L12,108 Q0,108 0,96 L0,12 Q0,0 12,0 Z"/>
-    <path android:fillColor="@android:color/transparent" android:strokeColor="#55CBE8" android:strokeWidth="3" android:pathData="M54,12 A42,42 0,1 1,53.9 12"/>
-    <path android:fillColor="@android:color/transparent" android:strokeColor="#A9DCEC" android:strokeWidth="2" android:pathData="M54,25 A29,29 0,1 1,53.9 25"/>
-    <path android:fillColor="@android:color/transparent" android:strokeColor="#55CBE8" android:strokeWidth="3" android:pathData="M54,25 L54,42 M79,39 L65,48 M79,69 L65,60 M54,83 L54,66 M29,69 L43,60 M29,39 L43,48"/>
-    <path android:fillColor="#0B1428" android:strokeColor="#EAF8FF" android:strokeWidth="2" android:pathData="M54,39 L67,46 L67,62 L54,69 L41,62 L41,46 Z"/>
-    <path android:fillColor="#55CBE8" android:pathData="M54,43 L58,50 L65,54 L58,58 L54,65 L50,58 L43,54 L50,50 Z"/>
+    <path android:fillColor="#07101F" android:pathData="M0,0h108v108h-108z"/>
+    <!-- Outer D silhouette, split into restrained color segments to suggest the reference gradient. -->
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#28CDEB" android:strokeWidth="7" android:strokeLineCap="square" android:pathData="M19,14 H55 C79,14 96,31 96,54 C96,77 79,94 55,94 H19 V67"/>
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#557CEB" android:strokeWidth="7" android:strokeLineCap="square" android:pathData="M19,67 C25,83 39,94 55,94"/>
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#8249E9" android:strokeWidth="7" android:strokeLineCap="square" android:pathData="M19,67 V94 H55"/>
+    <!-- Inner orbital sweep. -->
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#3CB9EE" android:strokeWidth="6" android:strokeLineCap="round" android:pathData="M70,30 C55,21 35,28 30,44 C24,62 37,78 54,79"/>
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#7161F0" android:strokeWidth="6" android:strokeLineCap="round" android:pathData="M54,79 C69,79 81,67 80,53 C79,43 73,36 64,33"/>
+    <path android:fillColor="#F5B92F" android:pathData="M54,38 C57,48 59,51 71,54 C59,57 57,60 54,71 C51,60 49,57 37,54 C49,51 51,48 54,38 Z"/>
 </vector>
 """, encoding="utf-8")
 
-print("Portrait camera UI rebuilt: four primary exposure controls, expandable secondary settings, compact shutter dock, Photo/Grid/Burst strip.")
+manifest = root / "AndroidManifest.xml"
+m = manifest.read_text(encoding="utf-8")
+m = m.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/ic_aperture_star"')
+m = m.replace('android:roundIcon="@mipmap/ic_launcher"', 'android:roundIcon="@drawable/ic_aperture_star"')
+manifest.write_text(m, encoding="utf-8")
+
+print("Applied Deep Sky Mobile D-orbit-star brand mark to launcher and camera header.")
