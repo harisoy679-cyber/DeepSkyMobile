@@ -262,7 +262,7 @@ new_rows = """        val allCameraChips = listOf(
         }
         val moreScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
-            visibility = View.GONE
+            visibility = View.VISIBLE
             addView(moreOptions, ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)
             ))
