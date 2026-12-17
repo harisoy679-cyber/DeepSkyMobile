@@ -271,12 +271,34 @@ new_rows = """        val allCameraChips = listOf(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        listOf(filesChip, timerChip, exposureChip, flashChip).forEach { chip ->
+        listOf(filesChip, timerChip, exposureChip).forEach { chip ->
             compactChip(chip)
+            chip.setPadding(dp(12), 0, dp(10), 0)
+            (chip.getChildAt(0) as? TextView)?.apply {
+                textSize = 11f
+                setTextColor(0xFFAAB8CC.toInt())
+            }
+            (chip.getChildAt(1) as? TextView)?.apply {
+                textSize = 13f
+                setTextColor(Color.WHITE)
+            }
             moreOptions.addView(chip, LinearLayout.LayoutParams(
-                dp(112), dp(34)
+                0, dp(44), 1f
             ).apply { marginEnd = dp(6) })
         }
+        // Replace the removed flash control with an explicit Burst-mode shortcut.
+        val burstOptionsButton = TextView(this).apply {
+            text = "BURST MODE"
+            textSize = 11f
+            setTextColor(0xFFF1F5FF.toInt())
+            gravity = Gravity.CENTER
+            setPadding(dp(8), 0, dp(8), 0)
+            background = rounded(0xFF111B2A.toInt(), 10f, 0xFF2C3B52.toInt(), 1f)
+            setOnClickListener { burstChip.performClick() }
+        }
+        moreOptions.addView(burstOptionsButton, LinearLayout.LayoutParams(
+            0, dp(44), 1f
+        ))
         val moreScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             visibility = View.VISIBLE
