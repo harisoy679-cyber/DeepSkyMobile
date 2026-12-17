@@ -192,12 +192,6 @@ old_scroller = """        val controlsScroller = LinearLayout(this).apply {
 if src.count(old_scroller) != 1:
     raise SystemExit("controlsScroller anchor mismatch; refusing to alter camera source")
 
-allCameraChips = listOf(
-    filesChip, typeChip, exposureChip, isoChip, shutterChip,
-    focusChip, flashChip, timerChip, burstChip, wbChip
-)
-
-def_unused = None
 new_rows = """        val allCameraChips = listOf(
             filesChip, typeChip, exposureChip, isoChip, shutterChip,
             focusChip, flashChip, timerChip, burstChip, wbChip
