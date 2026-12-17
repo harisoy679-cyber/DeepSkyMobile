@@ -474,32 +474,9 @@ if "override fun onWindowFocusChanged(hasFocus: Boolean)" not in src:
         raise SystemExit("MainActivity onCreate member anchor mismatch; refusing unsafe lifecycle patch")
     src = src.replace(class_anchor, bar_guard + class_anchor, 1)
 
-# Reuse the activity's existing onResume override instead of declaring a duplicate.
-resume_anchor = "        super.onResume()\\n"
-if src.count(resume_anchor) != 1:
-    raise SystemExit("Existing onResume anchor mismatch; refusing duplicate lifecycle method")
-resume_guard = """        window.clearFlags(
-            WindowManager.LayoutParams.FLAG_FULLSCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-                WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or
-                WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
-        )
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(true)
-            window.insetsController?.systemBarsBehavior =
-                android.view.WindowInsetsController.BEHAVIOR_DEFAULT
-            window.insetsController?.show(
-                android.view.WindowInsets.Type.statusBars() or
-                    android.view.WindowInsets.Type.navigationBars()
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
-        }
-        window.statusBarColor = Color.rgb(5, 8, 18)
-        window.navigationBarColor = Color.rgb(5, 8, 18)
-"""
-src = src.replace(resume_anchor, resume_anchor + resume_guard, 1)
+# Keep the guard in onWindowFocusChanged and the existing onCreate path.
+# Avoid adding or patching onResume because the source ZIP varies in lifecycle layout.
 main.write_text(src, encoding="utf-8")
+
 
 print("Applied Deep Sky Mobile D-orbit-star brand mark to launcher and camera header.")
