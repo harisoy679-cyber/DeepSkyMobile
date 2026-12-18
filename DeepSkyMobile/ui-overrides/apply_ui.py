@@ -496,6 +496,54 @@ if "override fun onWindowFocusChanged(hasFocus: Boolean)" not in src:
         raise SystemExit("MainActivity onCreate member anchor mismatch; refusing unsafe lifecycle patch")
     src = src.replace(class_anchor, bar_guard + class_anchor, 1)
 
+# Make the FORMAT chip display the active output format, not a generic label.
+# The picker remains descriptive; the compact chip uses concise gallery-facing names.
+format_display_patch = '''
+        val filesChip = makeChip("FORMAT", "JPEG", 0xFF14243B.toInt())
+        formatValueView = filesChip.getChildAt(1) as TextView
+        formatValueView.text = when {
+            rawOnlyEnabled -> "DNG ONLY"
+            rawCaptureEnabled -> "DNG + JPG"
+            else -> "JPEG"
+        }
+'''
+format_display_replacement = '''
+        val filesChip = makeChip("FORMAT", "JPEG", 0xFF14243B.toInt())
+        formatValueView = filesChip.getChildAt(1) as TextView
+        formatValueView.text = when {
+            rawOnlyEnabled -> "DNG ONLY"
+            rawCaptureEnabled -> "DNG + JPG"
+            else -> "JPEG"
+        }
+'''
+# Replace only the initial chip block if the upstream source still matches.
+old_format_chip = '''        val filesChip = makeChip("FORMAT", "JPEG", 0xFF14243B.toInt())
+        formatValueView = filesChip.getChildAt(1) as TextView
+        filesChip.setOnClickListener { showFormatPicker(it) }
+'''
+new_format_chip = '''        val filesChip = makeChip("FORMAT", "JPEG", 0xFF14243B.toInt())
+        formatValueView = filesChip.getChildAt(1) as TextView
+        formatValueView.text = when {
+            rawOnlyEnabled -> "DNG ONLY"
+            rawCaptureEnabled -> "DNG + JPG"
+            else -> "JPEG"
+        }
+        filesChip.setOnClickListener { showFormatPicker(it) }
+'''
+if src.count(old_format_chip) == 1:
+    src = src.replace(old_format_chip, new_format_chip, 1)
+elif src.count(new_format_chip) != 1:
+    raise SystemExit("FORMAT chip source anchor mismatch; refusing unsafe format-label patch")
+
+for old_label, new_label in [
+    ('formatValueView.text = "RAW+JPG"', 'formatValueView.text = "DNG + JPG"'),
+    ('formatValueView.text = "RAW ONLY · DNG"', 'formatValueView.text = "DNG ONLY"'),
+]:
+    if old_label in src:
+        src = src.replace(old_label, new_label)
+    elif new_label not in src:
+        raise SystemExit("FORMAT picker value anchor mismatch; refusing unsafe format-label patch")
+
 # Keep the guard in onWindowFocusChanged and the existing onCreate path.
 # Avoid adding or patching onResume because the source ZIP varies in lifecycle layout.
 main.write_text(src, encoding="utf-8")
