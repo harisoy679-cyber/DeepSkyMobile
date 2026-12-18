@@ -867,3 +867,10 @@ patch_camera(
 
 main.write_text(src, encoding="utf-8")
 print("Applied safe RAW sensor ISO separation; JPEG-only boost remains isolated.")
+
+# CI diagnostic: print the exact generated Kotlin around the compiler failure.
+main = root / "java/com/example/deepskymobile/MainActivity.kt"
+generated = main.read_text(encoding="utf-8").splitlines()
+print("===== GENERATED KOTLIN LINES 1658-1685 =====")
+for line_no in range(1658, min(1685, len(generated)) + 1):
+    print(f"{line_no:04d}: {generated[line_no - 1]}")
