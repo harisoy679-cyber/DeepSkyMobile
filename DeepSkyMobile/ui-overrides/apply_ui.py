@@ -697,9 +697,9 @@ src = src.replace(diag_method_anchor, diag_method + diag_method_anchor, 1)
 main.write_text(src, encoding="utf-8")
 
 
-// ===== SAFE RAW SENSOR ISO PATH =====
-// Apply this after the existing UI overlay. RAW/DNG requests are limited to the
-// advertised sensor sensitivity range and never request post-RAW boost.
+# ===== SAFE RAW SENSOR ISO PATH =====
+# Apply this after the existing UI overlay. RAW/DNG requests are limited to the
+# advertised sensor sensitivity range and never request post-RAW boost.
 main = root / "java/com/example/deepskymobile/MainActivity.kt"
 src = main.read_text(encoding="utf-8")
 
