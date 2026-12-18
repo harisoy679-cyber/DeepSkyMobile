@@ -898,3 +898,41 @@ manifest = root.parent / "AndroidManifest.xml"
 if manifest.exists():
     print("===== ANDROID MANIFEST =====")
     print(manifest.read_text(encoding="utf-8"))
+
+// ===== PREVIEW-ONLY BRIGHTNESS LIFT =====
+// A translucent white display layer raises the apparent brightness of the short
+// CameraX preview frames. It is deliberately placed above PreviewView only;
+// ImageCapture, Camera2 still requests, RAW/DNG pixels, ISO and exposure are untouched.
+main = root / "java/com/example/deepskymobile/MainActivity.kt"
+src = main.read_text(encoding="utf-8")
+preview_anchor = """        root.addView(gridOverlay, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ).apply {
+            topMargin = dp(88)
+            bottomMargin = dp(245)
+            leftMargin = dp(8)
+            rightMargin = dp(8)
+        })
+"""
+preview_lift = """        // DISPLAY-ONLY lift: brighten the live framing preview without changing capture.
+        val previewBrightnessLift = View(this).apply {
+            setBackgroundColor(0x33FFFFFF)
+            isClickable = false
+            isFocusable = false
+            contentDescription = "Live view brightness enhancement"
+        }
+        root.addView(previewBrightnessLift, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ).apply {
+            topMargin = dp(88)
+            bottomMargin = dp(245)
+            leftMargin = dp(8)
+            rightMargin = dp(8)
+        })
+
+""" + preview_anchor
+if src.count(preview_anchor) != 1:
+    raise SystemExit("Preview brightness anchor mismatch; refusing unsafe patch.")
+src = src.replace(preview_anchor, preview_lift, 1)
+main.write_text(src, encoding="utf-8")
+print("Applied preview-only 20% brightness lift; still capture and RAW/DNG pipeline unchanged.")
