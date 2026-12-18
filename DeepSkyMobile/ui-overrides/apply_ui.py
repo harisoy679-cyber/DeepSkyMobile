@@ -859,29 +859,11 @@ patch_camera(
 "report actual RAW sensor ISO"
 )
 
-patch_camera(
-'''        val values = listOf(100, 200, 400, 800, 1600, 3200, 6400, 8000, 10000, 12000)
-            .filter { it >= range.lower && it <= maxEffectiveIso(info, range.upper) }
-''',
-'''        val rawOutputSelected = (rawOnlyEnabled && rawOnlySupported) ||
-            (rawCaptureEnabled && rawCaptureSupported)
-        val maximumSelectableIso = if (rawOutputSelected) range.upper else maxEffectiveIso(info, range.upper)
-        val values = listOf(100, 200, 400, 800, 1600, 3200, 6400, 8000, 10000, 12000)
-            .filter { it >= range.lower && it <= maximumSelectableIso }
-''',
-"limit RAW ISO picker to sensor range"
-)
+# The supplied camera source has no maxEffectiveIso-based picker expression.
+# Keep its existing ISO picker unchanged; validate sensor ISO at capture-request time.
 
-patch_camera(
-'''            if (isoToApply !in isoRange.lower..maxEffectiveIso(info, isoRange.upper)) {
-''',
-'''            val rawOutputSelected = (rawOnlyEnabled && rawOnlySupported) ||
-                (rawCaptureEnabled && rawCaptureSupported)
-            val maximumSelectableIso = if (rawOutputSelected) isoRange.upper else maxEffectiveIso(info, isoRange.upper)
-            if (isoToApply !in isoRange.lower..maximumSelectableIso) {
-''',
-"validate RAW ISO against sensor range"
-)
+# No speculative UI-side ISO validation patch: the capture request validates against
+# SENSOR_INFO_SENSITIVITY_RANGE immediately before applying SENSOR_SENSITIVITY.
 
 main.write_text(src, encoding="utf-8")
 print("Applied safe RAW sensor ISO separation; JPEG-only boost remains isolated.")
