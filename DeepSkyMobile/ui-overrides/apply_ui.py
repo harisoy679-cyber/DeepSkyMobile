@@ -663,7 +663,7 @@ diag_method = '''
                 "• ISO values above this ceiling may involve digital gain or vendor processing.",
                 "• This panel reads camera metadata only. It does not force gain, alter DNG pixels, or change capture settings.",
                 "• Actual capture-result ISO and DNG metadata must be checked separately."
-            ).joinToString("\n")
+            ).joinToString("\\n")
         } catch (error: Exception) {
             "Sensor diagnostics unavailable: " + error.javaClass.simpleName + ": " + error.message
         }
@@ -724,7 +724,7 @@ def patch_camera(old, new, label):
                 indent + "val reportedSensorIso = result.get(CaptureResult.SENSOR_SENSITIVITY) ?: 0\n" +
                 indent + "val reportedBoost = result.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST) ?: 100\n" +
                 indent + "// DNG reports actual sensor sensitivity; post-RAW boost is JPEG-only.\n" +
-                indent + "lastSensorIso = if (rawOutputForThisCapture) reportedSensorIso else " +
+                indent + "lastSensorIso = if (rawOutputForThisCaptureIsoPatch) reportedSensorIso else " +
                 "(reportedSensorIso.toLong() * reportedBoost / 100L).toInt()"
             )
             src = src[:m.start()] + replacement + src[m.end():]
@@ -783,7 +783,7 @@ def patch_camera(old, new, label):
             # Keep the existing sensor ISO assignment (already clamped to the
             # advertised sensor range); guard only the processed-output boost.
             m = matches[0]
-            guarded = "                if (!rawOutputForThisCapture) {\n" + m.group(0) + "\n                }"
+            guarded = "                if (!rawOutputForThisCaptureIsoPatch) {\n" + m.group(0) + "\n                }"
             src = src[:m.start()] + guarded + src[m.end():]
             return
         raise SystemExit(f"{label}: expected exactly one post-RAW boost block, found {len(matches)}")
@@ -796,7 +796,7 @@ patch_camera(
         }
         builder.camera2Interop {
 ''',
-'''        val rawOutputForThisCapture =
+'''        val rawOutputForThisCaptureIsoPatch =
             (rawOnlyEnabled && rawOnlySupported) || (rawCaptureEnabled && rawCaptureSupported)
         when {
             rawOnlyEnabled && rawOnlySupported -> builder.setOutputFormat(ImageCapture.OUTPUT_FORMAT_RAW)
@@ -830,7 +830,7 @@ patch_camera(
                 // POST_RAW_SENSITIVITY_BOOST is a processed-output control. Do not
                 // request it for RAW/DNG or RAW+JPEG captures: preserve the native
                 // sensor mosaic and keep its ISO independent of JPEG rendering.
-                if (!rawOutputForThisCapture) {
+                if (!rawOutputForThisCaptureIsoPatch) {
                     val boostRange = info?.getCameraCharacteristic(
                         CameraCharacteristics.CONTROL_POST_RAW_SENSITIVITY_BOOST_RANGE)
                     if (boostRange != null && iso > sensorIso) {
@@ -850,7 +850,7 @@ patch_camera(
                     val reportedBoost = result.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST) ?: 100
                     // The displayed DNG ISO is the actual sensor sensitivity only.
                     // JPEG-only post-RAW boost must never be folded into RAW reporting.
-                    lastSensorIso = if (rawOutputForThisCapture) {
+                    lastSensorIso = if (rawOutputForThisCaptureIsoPatch) {
                         reportedSensorIso
                     } else {
                         (reportedSensorIso.toLong() * reportedBoost / 100L).toInt()
