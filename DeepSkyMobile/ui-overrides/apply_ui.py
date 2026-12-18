@@ -712,6 +712,24 @@ def patch_camera(old, new, label):
     # The UI overlay can alter whitespace or adjacent camera request code.
     # For the ISO request block, locate the complete sensorMax/boost section
     # structurally instead of failing on harmless formatting differences.
+    if label == "report actual RAW sensor ISO":
+        import re
+        # Match the assignment itself; callback formatting varies between source archives.
+        pattern = re.compile(r"(?m)^(\\s*)lastSensorIso\\s*=\\s*[^\\n]+$")
+        matches = list(pattern.finditer(src))
+        if len(matches) == 1:
+            m = matches[0]
+            indent = m.group(1)
+            replacement = (
+                indent + "val reportedSensorIso = result.get(CaptureResult.SENSOR_SENSITIVITY) ?: 0\\n" +
+                indent + "val reportedBoost = result.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST) ?: 100\\n" +
+                indent + "// DNG reports actual sensor sensitivity; post-RAW boost is JPEG-only.\\n" +
+                indent + "lastSensorIso = if (rawOutputForThisCapture) reportedSensorIso else " +
+                "(reportedSensorIso.toLong() * reportedBoost / 100L).toInt()"
+            )
+            src = src[:m.start()] + replacement + src[m.end():]
+            return
+        raise SystemExit(f"{label}: expected exactly one lastSensorIso assignment, found {len(matches)}")
     if label == "separate sensor ISO from post-RAW boost":
         import re
         pattern = re.compile(
