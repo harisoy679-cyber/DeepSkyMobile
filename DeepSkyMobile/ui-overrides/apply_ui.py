@@ -1,5 +1,6 @@
 # UI overlay is applied after extracting the preserved source archive.
 from pathlib import Path
+import re
 
 root = Path("DeepSkyMobile/app/src/main")
 main = root / "java/com/example/deepskymobile/MainActivity.kt"
@@ -105,12 +106,12 @@ patch("""        val appMark = text("✳", 30f, 0xFF54DDF5.toInt(), true).apply 
             scaleType = ImageView.ScaleType.FIT_CENTER
             setPadding(dp(8), dp(8), dp(8), dp(8))
             background = rounded(0xFF111D35.toInt(), 15f, 0xFF34476C.toInt(), 1f)
-            contentDescription = "DeepSky aperture logo"
+            contentDescription = "Celestial Camera crescent moon and star logo"
         }
 """, "header logo")
 patch("""        titleColumn.addView(text("DEEPSKY", 21f, Color.WHITE, true))
         titleColumn.addView(text("COSMIC CAMERA", 10f, 0xFF54DDF5.toInt(), true))
-""", """        titleColumn.addView(text("DEEPSKY MOBILE", 18f, Color.WHITE, true))
+""", """        titleColumn.addView(text("CELESTIAL CAMERA", 18f, Color.WHITE, true))
         titleColumn.addView(text("ASTROPHOTOGRAPHY CAMERA", 9f, 0xFF9A9BFF.toInt(), true))
 """, "brand")
 patch("""            FrameLayout.LayoutParams(
@@ -614,7 +615,22 @@ for values_file in (root / "res/values").glob("*.xml"):
         xml = xml.replace(old_color, new_color)
     values_file.write_text(xml, encoding="utf-8")
 
-print("Applied DeepSky Mobile golden crescent branding and warm charcoal/amber theme.")
+print("Applied Celestial Camera golden crescent branding and warm charcoal/amber theme.")
 
 
 print("Applied Deep Sky Mobile D-orbit-star brand mark to launcher and camera header.")
+
+
+# Apply the selected public app name without changing package IDs or camera functionality.
+manifest = root / "AndroidManifest.xml"
+manifest_text = manifest.read_text(encoding="utf-8")
+manifest_text, label_count = re.subn(r'android:label="[^"]*"', 'android:label="CELESTIAL CAMERA"', manifest_text, count=1)
+if label_count == 0:
+    raise SystemExit("AndroidManifest application label not found; refusing to leave old app name.")
+manifest.write_text(manifest_text, encoding="utf-8")
+
+# Keep resource-based labels consistent when present.
+for strings_file in (root / "res/values").glob("strings.xml"):
+    xml = strings_file.read_text(encoding="utf-8")
+    xml = re.sub(r'(<string\\s+name="app_name"[^>]*>).*?(</string>)', r'\\1CELESTIAL CAMERA\\2', xml, count=1, flags=re.DOTALL)
+    strings_file.write_text(xml, encoding="utf-8")
