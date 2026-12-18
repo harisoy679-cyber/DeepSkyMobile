@@ -535,15 +535,15 @@ if src.count(old_format_chip) == 1:
 elif src.count(new_format_chip) != 1:
     raise SystemExit("FORMAT chip source anchor mismatch; refusing unsafe format-label patch")
 
+# Normalize any known RAW labels to the user-facing DNG wording.
+# The upstream Kotlin may already contain either legacy or current wording.
 for old_label, new_label in [
     ('formatValueView.text = "RAW+JPG"', 'formatValueView.text = "DNG + JPG"'),
     ('formatValueView.text = "RAW ONLY · DNG"', 'formatValueView.text = "DNG ONLY"'),
     ('formatValueView.text = "RAW ONLY"', 'formatValueView.text = "DNG ONLY"'),
 ]:
-    if old_label in src:
-        src = src.replace(old_label, new_label)
-    elif new_label not in src:
-        raise SystemExit("FORMAT picker value anchor mismatch; refusing unsafe format-label patch")
+    src = src.replace(old_label, new_label)
+
 
 # Keep the guard in onWindowFocusChanged and the existing onCreate path.
 # Avoid adding or patching onResume because the source ZIP varies in lifecycle layout.
