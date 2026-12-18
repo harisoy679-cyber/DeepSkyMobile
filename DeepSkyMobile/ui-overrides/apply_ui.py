@@ -61,15 +61,17 @@ patch("""        root.addView(
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
-""", """        // Dedicated portrait preview viewport, separated from header and controls.
+""", """        // Keep the camera preview's native aspect ratio visible without center-cropping.
+        // CameraX auto exposure remains enabled; no preview-darkening compensation is applied.
+        previewView.scaleType = PreviewView.ScaleType.FIT_CENTER
         root.addView(
             previewView,
             FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             ).apply {
-                topMargin = dp(74)
-                bottomMargin = dp(252)
+                topMargin = dp(88)
+                bottomMargin = dp(245)
                 leftMargin = dp(8)
                 rightMargin = dp(8)
             }
@@ -82,8 +84,8 @@ patch("""        root.addView(gridOverlay, FrameLayout.LayoutParams(
 """, """        root.addView(gridOverlay, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ).apply {
-            topMargin = dp(74)
-            bottomMargin = dp(252)
+            topMargin = dp(88)
+            bottomMargin = dp(245)
             leftMargin = dp(8)
             rightMargin = dp(8)
         })
@@ -123,7 +125,7 @@ patch("""            FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP
-            ).apply { leftMargin = dp(10); rightMargin = dp(10); topMargin = dp(9) }
+            ).apply { leftMargin = dp(10); rightMargin = dp(10); topMargin = dp(16) }
 """, "header placement")
 patch("""            background = rounded(0xD90B1220.toInt(), 14f, 0xFF31516A.toInt(), 1f)
 """, """            background = rounded(0xE6101B31.toInt(), 15f, 0xFF34476C.toInt(), 1f)
