@@ -1,0 +1,1 @@
+Build trigger for validating the corrected Celestial Camera RAW ISO overlay.
