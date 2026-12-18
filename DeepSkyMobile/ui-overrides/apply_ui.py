@@ -861,14 +861,10 @@ patch_camera(
 
 # Remove the orphaned branch left by the upstream multi-line ISO expression.
 # The callback above now replaces the entire lastSensorIso calculation.
-import re
-src, orphaned_iso_branches = re.subn(
-    r"(?m)^\\s*else \\(sensorIso\\.toLong\\(\\) \\* boost / 100L\\)\\.toInt\\(\\)\\s*\\n",
-    "",
-    src
-)
-if orphaned_iso_branches > 1:
-    raise SystemExit("Unexpected duplicate orphaned ISO branches")
+src = "\\n".join(
+    line for line in src.splitlines()
+    if "else (sensorIso.toLong() * boost / 100L).toInt()" not in line
+) + "\\n"
 
 # The supplied camera source has no maxEffectiveIso-based picker expression.
 # Keep its existing ISO picker unchanged; validate sensor ISO at capture-request time.
@@ -885,3 +881,20 @@ generated = main.read_text(encoding="utf-8").splitlines()
 print("===== GENERATED KOTLIN LINES 1658-1685 =====")
 for line_no in range(1658, min(1685, len(generated)) + 1):
     print(f"{line_no:04d}: {generated[line_no - 1]}")
+
+
+# CI diagnostics for the four stability findings; print focused source context.
+tokens = ("updateLatestThumbnail", "stackExecutor", "jpegProcessingExecutor",
+          "Uri.fromFile", "FileProvider", "onDestroy", "OutOfMemoryError",
+          "catch (error: Exception)")
+for token in tokens:
+    positions = [i for i, line in enumerate(generated) if token in line]
+    print(f"===== SOURCE TOKEN {token}: {positions[:12]} =====")
+    for pos in positions[:4]:
+        lo, hi = max(0, pos - 8), min(len(generated), pos + 18)
+        for n in range(lo, hi):
+            print(f"{n + 1:04d}: {generated[n]}")
+manifest = root.parent / "AndroidManifest.xml"
+if manifest.exists():
+    print("===== ANDROID MANIFEST =====")
+    print(manifest.read_text(encoding="utf-8"))
