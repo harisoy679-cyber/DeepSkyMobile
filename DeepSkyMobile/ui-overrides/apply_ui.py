@@ -548,5 +548,72 @@ for old_label, new_label in [
 # Avoid adding or patching onResume because the source ZIP varies in lifecycle layout.
 main.write_text(src, encoding="utf-8")
 
+# Apply the selected warm lunar identity after all legacy UI overlay edits.
+# Keep camera logic untouched; this section changes only branding and theme colors.
+brand_palette = {
+    "0xFF54DDF5": "0xFFF2B24B", "0xFFB7F4FF": "0xFFFFE0A0",
+    "0xFF62DDF4": "0xFFEFA63A", "0xFFC6F4FF": "0xFFFFE6B5",
+    "0xFF9B91FF": "0xFFD58B3A", "0xFF9A9BFF": "0xFFE0B16A",
+    "0xFFF1F5FF": "0xFFFFF3DC", "0xFFF4F7FC": "0xFFFFF3DC",
+    "0xFFF4F7FF": "0xFFFFF3DC", "0xFF9BA9BC": "0xFFA9A39A",
+    "0xFFAAB8CC": "0xFFC8BCA8", "0xFF8EA7C8": "0xFFD4B47A",
+    "0xFF293B5B": "0xFF4A3A29", "0xFF34476C": "0xFF5A452A",
+    "0xFF304466": "0xFF4A3A29", "0xFF29384E": "0xFF493A29",
+    "0xFF2C3B52": "0xFF493A29", "0xFF111D35": "0xFF14120F",
+    "0xFF111B2A": "0xFF17140F", "0xFF0C1423": "0xFF14120F",
+    "0xFF0A1428": "0xFF090A0D", "0xFF0A1224": "0xFF101116",
+    "0xFF071522": "0xFF17120A", "0xFF050812": "0xFF08090D",
+    "Color.rgb(5, 8, 18)": "Color.rgb(8, 9, 13)",
+    "#050812": "#08090D", "#05060D": "#08090D", "#080A12": "#08090D",
+    "#7DD6C9": "#EFA63A"
+}
+for old_color, new_color in brand_palette.items():
+    src = src.replace(old_color, new_color)
+src = src.replace("R.drawable.ic_aperture_star", "R.drawable.deepsky_moon")
+main.write_text(src, encoding="utf-8")
+
+moon_logo = root / "res/drawable/deepsky_moon.xml"
+moon_logo.parent.mkdir(parents=True, exist_ok=True)
+moon_logo.write_text("""<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#090A0D" android:pathData="M0,0h108v108h-108z"/>
+    <path android:fillColor="#20202A" android:strokeColor="#30303D" android:strokeWidth="1.2"
+        android:pathData="M54,3 C82,3 105,26 105,54 C105,82 82,105 54,105 C26,105 3,82 3,54 C3,26 26,3 54,3 Z"/>
+    <path android:fillColor="#F4C46C"
+        android:pathData="M72,15 C49,13 29,29 25,51 C20,75 36,94 58,96 C70,97 82,91 89,82 C73,91 53,86 43,72 C31,55 37,31 55,21 C60,18 66,16 72,15 Z"/>
+    <path android:fillColor="#EFA13A"
+        android:pathData="M36,75 C46,92 69,96 86,84 C78,94 65,99 52,96 C40,93 31,84 27,72 C30,74 33,75 36,75 Z"/>
+    <path android:fillColor="#FFF4DE"
+        android:pathData="M59,32 C62,44 64,47 77,51 C64,55 62,58 59,71 C56,58 53,55 41,51 C53,47 56,44 59,32 Z"/>
+    <path android:fillColor="#FFE5B1" android:pathData="M83,18 C84,22 85,23 89,24 C85,25 84,26 83,30 C82,26 81,25 77,24 C81,23 82,22 83,18 Z"/>
+    <path android:fillColor="#FFE5B1" android:pathData="M91,37 C92,40 93,41 96,42 C93,43 92,44 91,47 C90,44 89,43 86,42 C89,41 90,40 91,37 Z"/>
+    <path android:fillColor="#FFE5B1" android:pathData="M82,72 C83,75 84,76 87,77 C84,78 83,79 82,82 C81,79 80,78 77,77 C80,76 81,75 82,72 Z"/>
+    <path android:fillColor="#FFE5B1" android:pathData="M94,88 C95,91 96,92 99,93 C96,94 95,95 94,98 C93,95 92,94 89,93 C92,92 93,91 94,88 Z"/>
+</vector>
+""", encoding="utf-8")
+
+manifest = root / "AndroidManifest.xml"
+manifest_text = manifest.read_text(encoding="utf-8")
+manifest_text = manifest_text.replace('@drawable/ic_aperture_star', '@drawable/deepsky_moon')
+manifest_text = manifest_text.replace('@mipmap/ic_launcher', '@drawable/deepsky_moon')
+manifest.write_text(manifest_text, encoding="utf-8")
+
+for values_file in (root / "res/values").glob("*.xml"):
+    xml = values_file.read_text(encoding="utf-8")
+    for old_color, new_color in {
+        "#050812": "#08090D", "#05060D": "#08090D", "#080A12": "#08090D",
+        "#54DDF5": "#F2B24B", "#B7F4FF": "#FFE0A0", "#62DDF4": "#EFA63A",
+        "#C6F4FF": "#FFE6B5", "#9B91FF": "#D58B3A", "#9A9BFF": "#E0B16A",
+        "#7DD6C9": "#EFA63A", "#293B5B": "#4A3A29", "#34476C": "#5A452A",
+        "#111D35": "#14120F", "#111B2A": "#17140F", "#0C1423": "#14120F",
+        "#0A1428": "#090A0D", "#0A1224": "#101116"
+    }.items():
+        xml = xml.replace(old_color, new_color)
+    values_file.write_text(xml, encoding="utf-8")
+
+print("Applied DeepSky Mobile golden crescent branding and warm charcoal/amber theme.")
+
 
 print("Applied Deep Sky Mobile D-orbit-star brand mark to launcher and camera header.")
