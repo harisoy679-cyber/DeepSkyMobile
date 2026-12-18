@@ -538,6 +538,7 @@ elif src.count(new_format_chip) != 1:
 for old_label, new_label in [
     ('formatValueView.text = "RAW+JPG"', 'formatValueView.text = "DNG + JPG"'),
     ('formatValueView.text = "RAW ONLY · DNG"', 'formatValueView.text = "DNG ONLY"'),
+    ('formatValueView.text = "RAW ONLY"', 'formatValueView.text = "DNG ONLY"'),
 ]:
     if old_label in src:
         src = src.replace(old_label, new_label)
