@@ -618,7 +618,7 @@ for values_file in (root / "res/values").glob("*.xml"):
 print("Applied Celestial Camera golden crescent branding and warm charcoal/amber theme.")
 
 
-print("Applied Deep Sky Mobile D-orbit-star brand mark to launcher and camera header.")
+print("Applied Celestial Camera crescent-moon and star mark to launcher and camera header.")
 
 
 # Apply the selected public app name without changing package IDs or camera functionality.
@@ -632,5 +632,5 @@ manifest.write_text(manifest_text, encoding="utf-8")
 # Keep resource-based labels consistent when present.
 for strings_file in (root / "res/values").glob("strings.xml"):
     xml = strings_file.read_text(encoding="utf-8")
-    xml = re.sub(r'(<string\\s+name="app_name"[^>]*>).*?(</string>)', r'\\1CELESTIAL CAMERA\\2', xml, count=1, flags=re.DOTALL)
+    xml = re.sub(r'(<string\s+name="app_name"[^>]*>).*?(</string>)', r'\1CELESTIAL CAMERA\2', xml, count=1, flags=re.DOTALL)
     strings_file.write_text(xml, encoding="utf-8")
