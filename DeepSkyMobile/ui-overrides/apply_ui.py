@@ -663,7 +663,7 @@ diag_method = '''
                 "• ISO values above this ceiling may involve digital gain or vendor processing.",
                 "• This panel reads camera metadata only. It does not force gain, alter DNG pixels, or change capture settings.",
                 "• Actual capture-result ISO and DNG metadata must be checked separately."
-            ).joinToString("\\n")
+            ).joinToString("\n")
         } catch (error: Exception) {
             "Sensor diagnostics unavailable: " + error.javaClass.simpleName + ": " + error.message
         }
@@ -715,15 +715,15 @@ def patch_camera(old, new, label):
     if label == "report actual RAW sensor ISO":
         import re
         # Match the assignment itself; callback formatting varies between source archives.
-        pattern = re.compile(r"(?m)^(\\s*)lastSensorIso\\s*=\\s*[^\\n]+$")
+        pattern = re.compile(r"(?m)^(\s*)lastSensorIso\s*=\s*[^\n]+$")
         matches = list(pattern.finditer(src))
         if len(matches) == 1:
             m = matches[0]
             indent = m.group(1)
             replacement = (
-                indent + "val reportedSensorIso = result.get(CaptureResult.SENSOR_SENSITIVITY) ?: 0\\n" +
-                indent + "val reportedBoost = result.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST) ?: 100\\n" +
-                indent + "// DNG reports actual sensor sensitivity; post-RAW boost is JPEG-only.\\n" +
+                indent + "val reportedSensorIso = result.get(CaptureResult.SENSOR_SENSITIVITY) ?: 0\n" +
+                indent + "val reportedBoost = result.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST) ?: 100\n" +
+                indent + "// DNG reports actual sensor sensitivity; post-RAW boost is JPEG-only.\n" +
                 indent + "lastSensorIso = if (rawOutputForThisCapture) reportedSensorIso else " +
                 "(reportedSensorIso.toLong() * reportedBoost / 100L).toInt()"
             )
