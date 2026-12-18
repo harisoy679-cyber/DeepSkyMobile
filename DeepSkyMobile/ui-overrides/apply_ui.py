@@ -585,3 +585,113 @@ for strings_file in (root / "res/values").glob("strings.xml"):
     xml = strings_file.read_text(encoding="utf-8")
     xml = re.sub(r'(<string\s+name="app_name"[^>]*>).*?(</string>)', r'\1CELESTIAL CAMERA\2', xml, count=1, flags=re.DOTALL)
     strings_file.write_text(xml, encoding="utf-8")
+
+
+# Camera2 sensor diagnostics for analog-gain investigation (read-only; no capture behavior changes).
+main = root / "java/com/example/deepskymobile/MainActivity.kt"
+src = main.read_text(encoding="utf-8")
+
+diag_button_anchor = """        topBar.addView(eyeButton)
+
+        val menuButton = text("⋮", 32f, Color.WHITE, true).apply {
+"""
+diag_button_replacement = """        topBar.addView(eyeButton)
+
+        val sensorInfoButton = text("ⓘ", 22f, 0xFFFFE4B8.toInt(), true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(9), dp(5), dp(9), dp(5))
+            contentDescription = "Sensor diagnostics"
+            setOnClickListener { showSensorDiagnostics() }
+        }
+        topBar.addView(sensorInfoButton)
+
+        val menuButton = text("⋮", 32f, Color.WHITE, true).apply {
+"""
+if src.count(diag_button_anchor) != 1:
+    raise SystemExit("Sensor diagnostics button anchor mismatch; refusing unsafe patch")
+src = src.replace(diag_button_anchor, diag_button_replacement, 1)
+
+diag_method_anchor = """    private fun startCamera() {
+"""
+diag_method = '''
+    @OptIn(ExperimentalCamera2Interop::class)
+    private fun showSensorDiagnostics() {
+        val activeCamera = camera
+        if (activeCamera == null) {
+            Toast.makeText(this, "Kamera belum siap.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val details = try {
+            val cameraId = Camera2CameraInfo.from(activeCamera.cameraInfo).cameraId
+            val manager = getSystemService(android.content.Context.CAMERA_SERVICE) as android.hardware.camera2.CameraManager
+            val characteristics = manager.getCameraCharacteristics(cameraId)
+            val isoRange = characteristics.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
+            val maxAnalog = characteristics.get(CameraCharacteristics.SENSOR_MAX_ANALOG_SENSITIVITY)
+            val exposureRange = characteristics.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
+            val capabilities = characteristics.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
+            val rawSupported = capabilities?.contains(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_RAW) == true
+            val pixelArray = characteristics.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)
+            val activeArray = characteristics.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
+            val cfa = characteristics.get(CameraCharacteristics.SENSOR_INFO_COLOR_FILTER_ARRANGEMENT)
+            val hardwareLevel = characteristics.get(CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL)
+            val whiteLevel = characteristics.get(CameraCharacteristics.SENSOR_INFO_WHITE_LEVEL)
+            val allCameraIds = manager.cameraIdList.joinToString(", ")
+            listOf(
+                "CELESTIAL CAMERA · SENSOR DIAGNOSTICS",
+                "",
+                "Selected camera ID: " + cameraId,
+                "Available camera IDs: " + allCameraIds,
+                "Lens facing: " + characteristics.get(CameraCharacteristics.LENS_FACING),
+                "Hardware level: " + hardwareLevel,
+                "",
+                "ISO sensitivity range: " + isoRange,
+                "Maximum analog sensitivity: " + (maxAnalog ?: "NOT REPORTED BY HAL"),
+                "Manual ISO currently selected: " + (if (manualIso > 0) manualIso else "AUTO"),
+                "Last sensor ISO recorded by app: " + (if (lastSensorIso > 0) lastSensorIso else "NOT RECORDED"),
+                "Last sensor exposure: " + (if (lastSensorExposureNs > 0L) (lastSensorExposureNs / 1_000_000).toString() + " ms" else "NOT RECORDED"),
+                "",
+                "Exposure-time range: " + exposureRange,
+                "RAW capability: " + rawSupported,
+                "Pixel array: " + pixelArray,
+                "Active array: " + activeArray,
+                "Color filter arrangement: " + cfa,
+                "Sensor white level: " + whiteLevel,
+                "",
+                "INTERPRETATION",
+                "• Maximum analog sensitivity is the HAL-reported analog-gain ceiling, not a promise that every higher requested ISO is analog.",
+                "• ISO values above this ceiling may involve digital gain or vendor processing.",
+                "• This panel reads camera metadata only. It does not force gain, alter DNG pixels, or change capture settings.",
+                "• Actual capture-result ISO and DNG metadata must be checked separately."
+            ).joinToString("\\n")
+        } catch (error: Exception) {
+            "Sensor diagnostics unavailable: " + error.javaClass.simpleName + ": " + error.message
+        }
+
+        val content = TextView(this).apply {
+            text = details
+            textSize = 13f
+            setTextColor(0xFFFFF3DC.toInt())
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            setTextIsSelectable(true)
+            setLineSpacing(dp(3).toFloat(), 1f)
+        }
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(0xFF101116.toInt())
+            addView(content)
+        }
+        val dialog = Dialog(this)
+        dialog.setTitle("Sensor diagnostics")
+        dialog.setContentView(scroll)
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.90f).toInt(),
+            (resources.displayMetrics.heightPixels * 0.78f).toInt()
+        )
+    }
+
+'''
+if src.count(diag_method_anchor) != 1:
+    raise SystemExit("Sensor diagnostics method anchor mismatch; refusing unsafe patch")
+src = src.replace(diag_method_anchor, diag_method + diag_method_anchor, 1)
+main.write_text(src, encoding="utf-8")
