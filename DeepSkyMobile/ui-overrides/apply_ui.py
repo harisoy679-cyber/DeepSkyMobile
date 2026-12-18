@@ -861,10 +861,10 @@ patch_camera(
 
 # Remove the orphaned branch left by the upstream multi-line ISO expression.
 # The callback above now replaces the entire lastSensorIso calculation.
-src = "\\n".join(
+src = "\n".join(
     line for line in src.splitlines()
     if "else (sensorIso.toLong() * boost / 100L).toInt()" not in line
-) + "\\n"
+) + "\n"
 
 # The supplied camera source has no maxEffectiveIso-based picker expression.
 # Keep its existing ISO picker unchanged; validate sensor ISO at capture-request time.
