@@ -257,7 +257,18 @@ new_rows = """        val allCameraChips = listOf(
         // Two matching rows keep every capture setting directly accessible.
         // Existing camera chips and listeners are reused; no capture behavior is replaced.
         makeSettingsRow(listOf(isoChip, shutterChip, wbChip, focusChip, typeChip), 66)
-        makeSettingsRow(listOf(filesChip, timerChip, exposureChip, burstChip), 66)
+        val burstSettingsChip = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            addView(text("BURST", 10f, 0xFF9BA9BC.toInt(), true).apply {
+                gravity = Gravity.CENTER
+            })
+            addView(text("MODE", 15f, Color.WHITE, true).apply {
+                gravity = Gravity.CENTER
+            })
+            setOnClickListener { burstChip.performClick() }
+        }
+        makeSettingsRow(listOf(filesChip, timerChip, exposureChip, burstSettingsChip), 66)
 """
 if src.count(old_scroller) != 1:
     raise SystemExit("controls scroller count mismatch")
