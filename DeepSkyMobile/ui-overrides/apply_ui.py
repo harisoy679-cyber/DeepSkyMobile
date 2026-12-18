@@ -717,7 +717,8 @@ def patch_camera(old, new, label):
         pattern = re.compile(
             r"(?ms)^\s*val boostRange = info\?\.getCameraCharacteristic\(\s*"
             r"CameraCharacteristics\.CONTROL_POST_RAW_SENSITIVITY_BOOST_RANGE\)\s*"
-            r"if \(boostRange != null\) \{.*?^\s*\}",
+            r"if \(boostRange != null(?:\s*&&[^\n]*)?\) \{\n"
+            r".*?^\s{16}\}",
         )
         matches = list(pattern.finditer(src))
         if len(matches) == 1:
