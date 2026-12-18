@@ -706,9 +706,29 @@ src = main.read_text(encoding="utf-8")
 def patch_camera(old, new, label):
     global src
     count = src.count(old)
-    if count != 1:
-        raise SystemExit(f"{label}: expected exactly one source match, found {count}; refusing unsafe camera patch")
-    src = src.replace(old, new, 1)
+    if count == 1:
+        src = src.replace(old, new, 1)
+        return
+    # The UI overlay can alter whitespace or adjacent camera request code.
+    # For the ISO request block, locate the complete sensorMax/boost section
+    # structurally instead of failing on harmless formatting differences.
+    if label == "separate sensor ISO from post-RAW boost":
+        import re
+        pattern = re.compile(
+            r"(?ms)^\s*val sensorMax = info\?\.getCameraCharacteristic\(\s*"
+            r"CameraCharacteristics\.SENSOR_INFO_SENSITIVITY_RANGE\)\?\.upper \?: iso\s*"
+            r"val sensorIso = iso\.coerceAtMost\(sensorMax\)\s*"
+            r"stillCaptureRequest\[CaptureRequest\.SENSOR_SENSITIVITY\] = sensorIso\s*"
+            r"val boostRange = info\?\.getCameraCharacteristic\(\s*"
+            r"CameraCharacteristics\.CONTROL_POST_RAW_SENSITIVITY_BOOST_RANGE\)\s*"
+            r"if \(boostRange != null\) \{.*?^\s*\}",
+        )
+        matches = list(pattern.finditer(src))
+        if len(matches) == 1:
+            src = pattern.sub(lambda _m: new.strip("\n"), src, count=1)
+            return
+        raise SystemExit(f"{label}: structural fallback expected one sensor ISO block, found {len(matches)}")
+    raise SystemExit(f"{label}: expected exactly one source match, found {count}; refusing unsafe camera patch")
 
 patch_camera(
 '''        when {
