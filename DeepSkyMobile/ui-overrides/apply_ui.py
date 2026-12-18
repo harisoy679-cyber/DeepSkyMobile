@@ -715,19 +715,19 @@ def patch_camera(old, new, label):
     if label == "separate sensor ISO from post-RAW boost":
         import re
         pattern = re.compile(
-            r"(?ms)^\s*val sensorMax = info\?\.getCameraCharacteristic\(\s*"
-            r"CameraCharacteristics\.SENSOR_INFO_SENSITIVITY_RANGE\)\?\.upper \?: iso\s*"
-            r"val sensorIso = iso\.coerceAtMost\(sensorMax\)\s*"
-            r"stillCaptureRequest\[CaptureRequest\.SENSOR_SENSITIVITY\] = sensorIso\s*"
-            r"val boostRange = info\?\.getCameraCharacteristic\(\s*"
+            r"(?ms)^\s*val boostRange = info\?\.getCameraCharacteristic\(\s*"
             r"CameraCharacteristics\.CONTROL_POST_RAW_SENSITIVITY_BOOST_RANGE\)\s*"
             r"if \(boostRange != null\) \{.*?^\s*\}",
         )
         matches = list(pattern.finditer(src))
         if len(matches) == 1:
-            src = pattern.sub(lambda _m: new.strip("\n"), src, count=1)
+            # Keep the existing sensor ISO assignment (already clamped to the
+            # advertised sensor range); guard only the processed-output boost.
+            m = matches[0]
+            guarded = "                if (!rawOutputForThisCapture) {\n" + m.group(0) + "\n                }"
+            src = src[:m.start()] + guarded + src[m.end():]
             return
-        raise SystemExit(f"{label}: structural fallback expected one sensor ISO block, found {len(matches)}")
+        raise SystemExit(f"{label}: expected exactly one post-RAW boost block, found {len(matches)}")
     raise SystemExit(f"{label}: expected exactly one source match, found {count}; refusing unsafe camera patch")
 
 patch_camera(
