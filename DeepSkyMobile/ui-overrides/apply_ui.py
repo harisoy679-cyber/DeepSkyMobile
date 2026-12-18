@@ -861,10 +861,14 @@ patch_camera(
 
 # Remove the orphaned branch left by the upstream multi-line ISO expression.
 # The callback above now replaces the entire lastSensorIso calculation.
-src = src.replace(
-    "                        else (sensorIso.toLong() * boost / 100L).toInt()\\n",
-    ""
+import re
+src, orphaned_iso_branches = re.subn(
+    r"(?m)^\\s*else \\(sensorIso\\.toLong\\(\\) \\* boost / 100L\\)\\.toInt\\(\\)\\s*\\n",
+    "",
+    src
 )
+if orphaned_iso_branches > 1:
+    raise SystemExit("Unexpected duplicate orphaned ISO branches")
 
 # The supplied camera source has no maxEffectiveIso-based picker expression.
 # Keep its existing ISO picker unchanged; validate sensor ISO at capture-request time.
