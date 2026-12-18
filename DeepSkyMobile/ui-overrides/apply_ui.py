@@ -695,3 +695,114 @@ if src.count(diag_method_anchor) != 1:
     raise SystemExit("Sensor diagnostics method anchor mismatch; refusing unsafe patch")
 src = src.replace(diag_method_anchor, diag_method + diag_method_anchor, 1)
 main.write_text(src, encoding="utf-8")
+
+
+// ===== SAFE RAW SENSOR ISO PATH =====
+// Apply this after the existing UI overlay. RAW/DNG requests are limited to the
+// advertised sensor sensitivity range and never request post-RAW boost.
+main = root / "java/com/example/deepskymobile/MainActivity.kt"
+src = main.read_text(encoding="utf-8")
+
+def patch_camera(old, new, label):
+    global src
+    count = src.count(old)
+    if count != 1:
+        raise SystemExit(f"{label}: expected exactly one source match, found {count}; refusing unsafe camera patch")
+    src = src.replace(old, new, 1)
+
+patch_camera(
+'''        when {
+            rawOnlyEnabled && rawOnlySupported -> builder.setOutputFormat(ImageCapture.OUTPUT_FORMAT_RAW)
+            rawCaptureEnabled && rawCaptureSupported -> builder.setOutputFormat(ImageCapture.OUTPUT_FORMAT_RAW_JPEG)
+        }
+        builder.camera2Interop {
+''',
+'''        val rawOutputForThisCapture =
+            (rawOnlyEnabled && rawOnlySupported) || (rawCaptureEnabled && rawCaptureSupported)
+        when {
+            rawOnlyEnabled && rawOnlySupported -> builder.setOutputFormat(ImageCapture.OUTPUT_FORMAT_RAW)
+            rawCaptureEnabled && rawCaptureSupported -> builder.setOutputFormat(ImageCapture.OUTPUT_FORMAT_RAW_JPEG)
+        }
+        builder.camera2Interop {
+''',
+"freeze RAW output mode for capture"
+)
+
+patch_camera(
+'''                val sensorMax = info?.getCameraCharacteristic(
+                    CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)?.upper ?: iso
+                val sensorIso = iso.coerceAtMost(sensorMax)
+                stillCaptureRequest[CaptureRequest.SENSOR_SENSITIVITY] = sensorIso
+                val boostRange = info?.getCameraCharacteristic(
+                    CameraCharacteristics.CONTROL_POST_RAW_SENSITIVITY_BOOST_RANGE)
+                if (boostRange != null) {
+                    stillCaptureRequest[CaptureRequest.CONTROL_POST_RAW_SENSITIVITY_BOOST] =
+                        (iso * 100L / sensorIso).toInt().coerceIn(boostRange.lower, boostRange.upper)
+                }
+''',
+'''                val sensorRange = info?.getCameraCharacteristic(
+                    CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
+                if (sensorRange == null || iso !in sensorRange.lower..sensorRange.upper) {
+                    throw IllegalArgumentException("Requested sensor ISO $iso is outside the advertised range $sensorRange")
+                }
+                val sensorIso = iso.coerceIn(sensorRange.lower, sensorRange.upper)
+                stillCaptureRequest[CaptureRequest.SENSOR_SENSITIVITY] = sensorIso
+
+                // POST_RAW_SENSITIVITY_BOOST is a processed-output control. Do not
+                // request it for RAW/DNG or RAW+JPEG captures: preserve the native
+                // sensor mosaic and keep its ISO independent of JPEG rendering.
+                if (!rawOutputForThisCapture) {
+                    val boostRange = info?.getCameraCharacteristic(
+                        CameraCharacteristics.CONTROL_POST_RAW_SENSITIVITY_BOOST_RANGE)
+                    if (boostRange != null && iso > sensorIso) {
+                        stillCaptureRequest[CaptureRequest.CONTROL_POST_RAW_SENSITIVITY_BOOST] =
+                            (iso * 100L / sensorIso).toInt().coerceIn(boostRange.lower, boostRange.upper)
+                    }
+                }
+''',
+"separate sensor ISO from post-RAW boost"
+)
+
+patch_camera(
+'''                    val boost = result.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST) ?: 100
+                    lastSensorIso = ((result.get(CaptureResult.SENSOR_SENSITIVITY) ?: 0).toLong() * boost / 100L).toInt()
+''',
+'''                    val reportedSensorIso = result.get(CaptureResult.SENSOR_SENSITIVITY) ?: 0
+                    val reportedBoost = result.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST) ?: 100
+                    // The displayed DNG ISO is the actual sensor sensitivity only.
+                    // JPEG-only post-RAW boost must never be folded into RAW reporting.
+                    lastSensorIso = if (rawOutputForThisCapture) {
+                        reportedSensorIso
+                    } else {
+                        (reportedSensorIso.toLong() * reportedBoost / 100L).toInt()
+                    }
+''',
+"report actual RAW sensor ISO"
+)
+
+patch_camera(
+'''        val values = listOf(100, 200, 400, 800, 1600, 3200, 6400, 8000, 10000, 12000)
+            .filter { it >= range.lower && it <= maxEffectiveIso(info, range.upper) }
+''',
+'''        val rawOutputSelected = (rawOnlyEnabled && rawOnlySupported) ||
+            (rawCaptureEnabled && rawCaptureSupported)
+        val maximumSelectableIso = if (rawOutputSelected) range.upper else maxEffectiveIso(info, range.upper)
+        val values = listOf(100, 200, 400, 800, 1600, 3200, 6400, 8000, 10000, 12000)
+            .filter { it >= range.lower && it <= maximumSelectableIso }
+''',
+"limit RAW ISO picker to sensor range"
+)
+
+patch_camera(
+'''            if (isoToApply !in isoRange.lower..maxEffectiveIso(info, isoRange.upper)) {
+''',
+'''            val rawOutputSelected = (rawOnlyEnabled && rawOnlySupported) ||
+                (rawCaptureEnabled && rawCaptureSupported)
+            val maximumSelectableIso = if (rawOutputSelected) isoRange.upper else maxEffectiveIso(info, isoRange.upper)
+            if (isoToApply !in isoRange.lower..maximumSelectableIso) {
+''',
+"validate RAW ISO against sensor range"
+)
+
+main.write_text(src, encoding="utf-8")
+print("Applied safe RAW sensor ISO separation; JPEG-only boost remains isolated.")
