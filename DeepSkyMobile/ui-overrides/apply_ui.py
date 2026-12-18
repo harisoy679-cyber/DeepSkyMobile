@@ -730,6 +730,46 @@ def patch_camera(old, new, label):
             src = src[:m.start()] + replacement + src[m.end():]
             return
         raise SystemExit(f"{label}: expected exactly one lastSensorIso assignment, found {len(matches)}")
+    if label == "limit RAW ISO picker to sensor range":
+        import re
+        # Match the picker expression structurally: the upstream overlay may
+        # reformat or relocate the list without changing its semantics.
+        pattern = re.compile(
+            r"(?m)^(\s*)val values = listOf\(100, 200, 400, 800, 1600, 3200, 6400, 8000, 10000, 12000\)\s*\n"
+            r"\s*\.filter \{ it >= range\.lower && it <= maxEffectiveIso\(info, range\.upper\) \}$"
+        )
+        matches = list(pattern.finditer(src))
+        if len(matches) == 1:
+            m = matches[0]
+            indent = m.group(1)
+            replacement = (
+                indent + "val rawOutputSelected = (rawOnlyEnabled && rawOnlySupported) ||\n" +
+                indent + "    (rawCaptureEnabled && rawCaptureSupported)\n" +
+                indent + "val maximumSelectableIso = if (rawOutputSelected) range.upper else maxEffectiveIso(info, range.upper)\n" +
+                indent + "val values = listOf(100, 200, 400, 800, 1600, 3200, 6400, 8000, 10000, 12000)\n" +
+                indent + "    .filter { it >= range.lower && it <= maximumSelectableIso }"
+            )
+            src = src[:m.start()] + replacement + src[m.end():]
+            return
+        raise SystemExit(f"{label}: expected one ISO picker expression, found {len(matches)}")
+    if label == "validate RAW ISO against sensor range":
+        import re
+        pattern = re.compile(
+            r"(?m)^(\s*)if \(isoToApply !in isoRange\.lower\.\.maxEffectiveIso\(info, isoRange\.upper\)\) \{$"
+        )
+        matches = list(pattern.finditer(src))
+        if len(matches) == 1:
+            m = matches[0]
+            indent = m.group(1)
+            replacement = (
+                indent + "val rawOutputSelected = (rawOnlyEnabled && rawOnlySupported) ||\n" +
+                indent + "    (rawCaptureEnabled && rawCaptureSupported)\n" +
+                indent + "val maximumSelectableIso = if (rawOutputSelected) isoRange.upper else maxEffectiveIso(info, isoRange.upper)\n" +
+                indent + "if (isoToApply !in isoRange.lower..maximumSelectableIso) {"
+            )
+            src = src[:m.start()] + replacement + src[m.end():]
+            return
+        raise SystemExit(f"{label}: expected one ISO validation condition, found {len(matches)}")
     if label == "separate sensor ISO from post-RAW boost":
         import re
         pattern = re.compile(
