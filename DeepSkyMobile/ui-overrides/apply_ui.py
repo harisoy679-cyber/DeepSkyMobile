@@ -234,97 +234,30 @@ new_rows = """        val allCameraChips = listOf(
                 gravity = Gravity.CENTER
             }
         }
-        fun compactChip(chip: LinearLayout) {
-            detachChip(chip)
-            val label = chip.getChildAt(0) as TextView
-            val value = chip.getChildAt(1) as TextView
-            chip.orientation = LinearLayout.HORIZONTAL
-            chip.gravity = Gravity.CENTER_VERTICAL
-            chip.setPadding(dp(10), 0, dp(8), 0)
-            chip.background = rounded(0xFF111B2A.toInt(), 10f, 0xFF2C3B52.toInt(), 1f)
-            label.textSize = 10f
-            label.setTextColor(0xFF9BA9BC.toInt())
-            label.gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            value.textSize = 12f
-            value.setTextColor(0xFFF4F7FC.toInt())
-            value.gravity = Gravity.CENTER_VERTICAL or Gravity.END
-        }
 
-        val primaryControls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-        // Keep capture type (RAW/JPEG) directly visible instead of hiding it in a scroll row.
-        listOf(isoChip, shutterChip, wbChip, focusChip, typeChip).forEach { chip ->
-            styleMainControl(chip)
-            primaryControls.addView(chip, LinearLayout.LayoutParams(
-                0, dp(66), 1f
-            ).apply {
-                marginStart = dp(2)
-                marginEnd = dp(2)
-            })
-        }
-        bottomPanel.addView(primaryControls, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(72)
-        ))
-
-        val moreOptions = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        listOf(filesChip, timerChip, exposureChip).forEach { chip ->
-            compactChip(chip)
-            chip.setPadding(dp(12), 0, dp(10), 0)
-            (chip.getChildAt(0) as? TextView)?.apply {
-                textSize = 11f
-                setTextColor(0xFFAAB8CC.toInt())
+        fun makeSettingsRow(chips: List<LinearLayout>, heightDp: Int) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
             }
-            (chip.getChildAt(1) as? TextView)?.apply {
-                textSize = 13f
-                setTextColor(Color.WHITE)
+            chips.forEach { chip ->
+                styleMainControl(chip)
+                row.addView(chip, LinearLayout.LayoutParams(
+                    0, dp(heightDp), 1f
+                ).apply {
+                    marginStart = dp(2)
+                    marginEnd = dp(2)
+                })
             }
-            moreOptions.addView(chip, LinearLayout.LayoutParams(
-                0, dp(44), 1f
-            ).apply { marginEnd = dp(6) })
-        }
-        // Replace the removed flash control with an explicit Burst-mode shortcut.
-        val burstOptionsButton = TextView(this).apply {
-            text = "BURST MODE"
-            textSize = 11f
-            setTextColor(0xFFF1F5FF.toInt())
-            gravity = Gravity.CENTER
-            setPadding(dp(8), 0, dp(8), 0)
-            background = rounded(0xFF111B2A.toInt(), 10f, 0xFF2C3B52.toInt(), 1f)
-            setOnClickListener { burstChip.performClick() }
-        }
-        moreOptions.addView(burstOptionsButton, LinearLayout.LayoutParams(
-            0, dp(44), 1f
-        ))
-        val moreScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            visibility = View.VISIBLE
-            addView(moreOptions, ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)
+            bottomPanel.addView(row, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(heightDp + 6)
             ))
         }
-        val moreButton = TextView(this).apply {
-            text = "MORE SETTINGS  ▾"
-            textSize = 10f
-            setTextColor(0xFF8EA7C8.toInt())
-            gravity = Gravity.CENTER
-            setPadding(dp(10), 0, dp(10), 0)
-            setOnClickListener {
-                val show = moreScroll.visibility != View.VISIBLE
-                moreScroll.visibility = if (show) View.VISIBLE else View.GONE
-                text = if (show) "LESS SETTINGS  ▴" else "MORE SETTINGS  ▾"
-            }
-        }
-        bottomPanel.addView(moreButton, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(25)
-        ))
-        bottomPanel.addView(moreScroll, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(38)
-        ))
+
+        // Two matching rows keep every capture setting directly accessible.
+        // Existing camera chips and listeners are reused; no capture behavior is replaced.
+        makeSettingsRow(listOf(isoChip, shutterChip, wbChip, focusChip, typeChip), 66)
+        makeSettingsRow(listOf(filesChip, timerChip, exposureChip, burstChip), 66)
 """
 if src.count(old_scroller) != 1:
     raise SystemExit("controls scroller count mismatch")
