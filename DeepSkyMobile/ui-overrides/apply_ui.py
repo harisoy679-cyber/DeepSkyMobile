@@ -899,10 +899,10 @@ if manifest.exists():
     print("===== ANDROID MANIFEST =====")
     print(manifest.read_text(encoding="utf-8"))
 
-// ===== PREVIEW-ONLY BRIGHTNESS LIFT =====
-// A translucent white display layer raises the apparent brightness of the short
-// CameraX preview frames. It is deliberately placed above PreviewView only;
-// ImageCapture, Camera2 still requests, RAW/DNG pixels, ISO and exposure are untouched.
+# ===== PREVIEW-ONLY BRIGHTNESS LIFT =====
+# A translucent white display layer raises the apparent brightness of the short
+# CameraX preview frames. It is deliberately placed above PreviewView only;
+# ImageCapture, Camera2 still requests, RAW/DNG pixels, ISO and exposure are untouched.
 main = root / "java/com/example/deepskymobile/MainActivity.kt"
 src = main.read_text(encoding="utf-8")
 preview_anchor = """        root.addView(gridOverlay, FrameLayout.LayoutParams(
