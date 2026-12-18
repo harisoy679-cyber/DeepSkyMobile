@@ -51,6 +51,11 @@ jobs:
           find DeepSkyMobile/app/src/main/res -maxdepth 3 -type f | sort
 
 
+      - name: Print Kotlin compiler error context
+        if: always()
+        run: |
+          nl -ba DeepSkyMobile/app/src/main/java/com/example/deepskymobile/MainActivity.kt | sed -n '1658,1680p'
+
       - name: Build debug APK
         run: gradle -p DeepSkyMobile assembleDebug --no-daemon
 
