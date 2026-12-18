@@ -528,7 +528,8 @@ moon_logo.write_text("""<?xml version="1.0" encoding="utf-8"?>
     android:viewportWidth="108" android:viewportHeight="108">
     <path android:fillColor="#080B15" android:pathData="M0,0h108v108h-108z"/>
     <path android:fillColor="#111727"
-        android:pathData="M54,3 C82,3 105,26 105,54 C105,82 82,105 54,105 C26,105 3,82 3,54 C3,26 26,3 54,3 Z"/>
+        android:strokeColor="#858585" android:strokeWidth="0.8"
+        android:pathData="M54,7 C80,7 101,28 101,54 C101,80 80,101 54,101 C28,101 7,80 7,54 C7,28 28,7 54,7 Z"/>
     <path android:fillColor="#FFC66D"
         android:pathData="M64,14 C40,13 22,31 19,52 C15,76 33,96 56,97 C74,98 89,87 96,71 C85,85 71,90 57,87 C39,84 27,69 27,51 C27,32 42,17 64,14 Z"/>
     <path android:fillColor="#FF9A2E"
