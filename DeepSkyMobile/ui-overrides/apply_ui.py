@@ -13,39 +13,61 @@ def patch(old, new, label):
         raise SystemExit(f"{label}: expected one match, found {n}; refusing unsafe patch")
     src = src.replace(old, new, 1)
 
-patch("""        window.setFlags(
+legacy_system_bars = """        window.setFlags(
             WindowManager.LayoutParams.FLAG_FULLSCREEN,
             WindowManager.LayoutParams.FLAG_FULLSCREEN
         )
         window.navigationBarColor = Color.rgb(8, 10, 18)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-""", """        // Keep Android status and navigation bars visible; never use immersive fullscreen.
+"""
+current_system_bars = """        window.navigationBarColor = Color.rgb(8, 10, 18)
+        window.statusBarColor = Color.rgb(8, 10, 18)
+        applyImmersiveCameraUi()
+"""
+visible_system_bars = """        // Keep both Android system bars visible; remove the old immersive-camera call.
         window.clearFlags(
             WindowManager.LayoutParams.FLAG_FULLSCREEN or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
                 WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or
                 WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
         )
-        window.attributes = window.attributes.apply {
-            flags = flags and WindowManager.LayoutParams.FLAG_FULLSCREEN.inv()
-            flags = flags and WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS.inv()
-        }
-        // Re-apply after every resume/focus change because the source activity may restore immersive flags.
-        fun enforceSystemBars() {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
-            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
-            window.statusBarColor = Color.rgb(5, 8, 18)
-            window.navigationBarColor = Color.rgb(5, 8, 18)
-        }
-        enforceSystemBars()
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+        window.statusBarColor = Color.rgb(5, 8, 18)
+        window.navigationBarColor = Color.rgb(5, 8, 18)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
             window.setDecorFitsSystemWindows(true)
         }
-        window.decorView.systemUiVisibility = 0
-        window.decorView.setOnApplyWindowInsetsListener(null)
+"""
+if src.count(legacy_system_bars) == 1:
+    src = src.replace(legacy_system_bars, visible_system_bars, 1)
+elif src.count(current_system_bars) == 1:
+    src = src.replace(current_system_bars, visible_system_bars, 1)
+    immersive_method = re.compile(
+        r"(?ms)^    /\*\*\n     \* Keep the camera preview immersive.*?^    private fun applyImmersiveCameraUi\(\) \{.*?^    \}\n"
+    )
+    src, count = immersive_method.subn("""    /** Keep the status and navigation bars visible for the camera screen. */
+    private fun applyImmersiveCameraUi() {
+        window.clearFlags(
+            WindowManager.LayoutParams.FLAG_FULLSCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or
+                WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
+        )
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
         window.statusBarColor = Color.rgb(5, 8, 18)
         window.navigationBarColor = Color.rgb(5, 8, 18)
-""", "restore system bars")
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(true)
+        }
+    }
+""", src)
+    if count != 1:
+        raise SystemExit(f"replace legacy immersive method: expected one match, found {count}")
+else:
+    raise SystemExit(
+        f"restore system bars: expected legacy or current source block, found "
+        f"{src.count(legacy_system_bars)} and {src.count(current_system_bars)}"
+    )
 patch("""        val root = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
         }
